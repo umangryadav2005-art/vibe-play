@@ -21,9 +21,13 @@ That's it — everything is in one file.
 
 ## API keys
 
-- **YouTube API key (required for the YouTube tab)** – create one in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) with the *YouTube Data API v3* enabled, then paste it into the app's settings. Restrict the key to your site's address.
+- **YouTube** – no key needed: the app uses a small built-in proxy service (see [`worker/`](worker/README.md)). If the shared daily limit runs out, you can paste your own [YouTube Data API v3](https://console.cloud.google.com/apis/credentials) key in settings.
 - **Audius API key (optional)**
 - Radio needs no key.
+
+### Hosting your own copy
+
+If you fork this project, deploy your own YouTube proxy by following [`worker/README.md`](worker/README.md), then set `YT_PROXY` near the top of the script in `index.html`.
 
 Keys are stored only in your browser's localStorage and are never sent anywhere except the matching API.
 

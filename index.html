@@ -119,13 +119,13 @@ body.playing .eq i{animation:eq .9s ease-in-out infinite}
   </header>
 
   <section id="settings" hidden>
-    <label>YouTube API key
-      <input id="ytkey" type="text" placeholder="AIza…" autocomplete="off">
+    <label>Your own YouTube API key (optional)
+      <input id="ytkey" type="text" placeholder="Leave empty to use the built-in service" autocomplete="off">
     </label>
     <label>Audius API key (optional)
       <input id="key" type="text" placeholder="Only if Songs won't load" autocomplete="off">
     </label>
-    <p>Keys are saved only in this browser. Restrict your YouTube key to this site's address in Google Cloud.</p>
+    <p>YouTube works without a key. Add your own only if searches stop because the shared daily limit ran out. Keys are saved only in this browser.</p>
     <p class="credit">MIT licensed · YouTube · Audius · Radio Browser</p>
   </section>
 
@@ -179,6 +179,8 @@ const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;  
 const APP = 'VibePlay';
 const AUD = 'https://api.audius.co/v1';
 const YTA = 'https://www.googleapis.com/youtube/v3';
+// Your Cloudflare Worker URL (see worker/README.md). Users then need no key of their own.
+const YT_PROXY = '';
 const RB = ['https://de1.api.radio-browser.info', 'https://nl1.api.radio-browser.info',
             'https://at1.api.radio-browser.info', 'https://de2.api.radio-browser.info'];
 const CHIPS = {
@@ -212,10 +214,11 @@ let liked = store.get('tunebox-liked', []);
 /* ================= YouTube Data API ================= */
 async function ytApi(path, params) {
   const key = store.get('tunebox-ytkey', '');
-  if (!key) throw err('nokey');
-  const u = new URL(YTA + path);
+  const base = key ? YTA : YT_PROXY.replace(/\/+$/, '');
+  if (!base) throw err('nokey');
+  const u = new URL(base + path);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
-  u.searchParams.set('key', key);
+  if (key) u.searchParams.set('key', key);
   let r; try { r = await fetch(u); } catch { throw err('network'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw err(j.error?.errors?.[0]?.reason || 'http');
@@ -282,7 +285,8 @@ const station = s => ({
 function errText(e) {
   if (tab === 'youtube') return ({
     nokey: 'Add your YouTube API key in settings to use this tab.',
-    quotaExceeded: "Today's free YouTube searches are used up. They reset at 1:30 pm IST.",
+    quotaExceeded: "Today's free YouTube searches are used up. They reset at 1:30 pm IST, or add your own key in settings.",
+    proxyNoKey: 'The YouTube service is not set up yet. Add your own key in settings.',
     keyInvalid: "That YouTube key didn't work. Check it in settings.",
     badRequest: "That YouTube key didn't work. Check it in settings.",
     accessNotConfigured: 'Turn on YouTube Data API v3 for your key in Google Cloud.',
@@ -540,7 +544,7 @@ $('gear').innerHTML = icon('gear');
 $('rep').innerHTML = icon('repeat') + '<span class="one">1</span>';
 $('like').innerHTML = icon('heart');
 setPlaying(false);
-setTab(store.get('tunebox-ytkey', '') ? 'youtube' : 'songs');
+setTab(store.get('tunebox-ytkey', '') || YT_PROXY ? 'youtube' : 'songs');
 </script>
 </body>
 </html>
