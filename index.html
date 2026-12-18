@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b12">
+<title>Vibe Play</title>
+<style>
+:root{--bg:#0b0b12;--card:#14141f;--text:#f4f4f8;--muted:#8b8ba3;--line:#25253a;--hover:#181828;--accent:#ff4d6d;--accent2:#ff9f43;color-scheme:dark}
+body[data-tab=songs]{--accent:#8b5cf6;--accent2:#ec4899}
+body[data-tab=radio]{--accent:#14d8b0;--accent2:#3b82f6}
+body[data-tab=liked]{--accent:#ffb020;--accent2:#ff4d6d}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(600px 420px at 90% -10%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 70%),
+             radial-gradient(520px 420px at -10% 35%,color-mix(in srgb,var(--accent2) 15%,transparent),transparent 70%)}
+button,input{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
+.wrap{max-width:680px;width:100%;margin:0 auto;padding:0 1.25rem}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:2rem 0 1.5rem;gap:12px;flex-wrap:wrap}
+.logo{font-size:20px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav{display:flex;align-items:center;gap:20px;font-size:14px}
+nav button{color:var(--muted);position:relative;transition:color .2s}
+nav button:hover{color:var(--text)}
+nav button.on{color:var(--text);font-weight:600}
+nav button.on::after{content:"";position:absolute;left:50%;bottom:-9px;width:5px;height:5px;border-radius:50%;background:var(--accent);transform:translateX(-50%);box-shadow:0 0 10px var(--accent)}
+#gear{color:var(--muted)}#gear:hover{color:var(--accent)}
+
+#settings{padding:1rem 1.1rem;margin-bottom:1.25rem;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+#settings[hidden]{display:none}
+#settings label{display:block;margin-bottom:14px}
+#settings input{display:block;width:100%;margin-top:6px;padding:8px 0;border-bottom:1px solid var(--line);color:var(--text);cursor:text;caret-color:var(--accent)}
+#settings input:focus{outline:none;border-color:var(--accent)}
+
+#search input{width:100%;font-size:22px;letter-spacing:-.01em;padding:6px 0 10px;border-bottom:1px solid var(--line);cursor:text;caret-color:var(--accent);transition:border-color .2s}
+#search input:focus{outline:none;border-color:var(--accent)}
+#search input::placeholder{color:var(--muted)}
+#search[hidden]{display:none}
+
+#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:16px 0 4px;font-size:13px}
+#chips::-webkit-scrollbar{display:none}
+#chips button{padding:6px 14px;border-radius:999px;white-space:nowrap;font-weight:500;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);transition:background .2s}
+#chips button:hover{background:color-mix(in srgb,var(--c) 26%,transparent)}
+#chips button.on{background:var(--c);color:#0b0b12}
+#status{font-size:12px;color:var(--muted);padding:16px 0 8px}
+
+#list{list-style:none;padding:0 0 2rem}
+.item{display:flex;align-items:center;gap:14px;padding:9px 10px;margin:0 -10px;border-radius:12px;cursor:pointer;transition:background .15s}
+.item:hover{background:var(--hover)}
+.item img,#art{width:44px;height:44px;border-radius:8px;object-fit:cover;flex-shrink:0;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 40%,var(--card)),color-mix(in srgb,var(--accent2) 40%,var(--card)))}
+.item.yt img{width:68px;height:38px}
+.meta{flex:1;min-width:0}
+.meta p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{font-size:14px}
+.a{font-size:12px;color:var(--muted);margin-top:2px}
+.item.cur{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.item.cur .t{color:var(--accent);font-weight:600}
+.eq{display:none;align-items:flex-end;gap:2px;width:14px;height:14px}
+.item.cur .eq{display:flex}
+.eq i{flex:1;height:30%;border-radius:1px;background:linear-gradient(var(--accent2),var(--accent))}
+body.playing .eq i{animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.act{color:var(--muted);opacity:0;transition:opacity .15s,color .15s;padding:6px;display:inline-flex;text-decoration:none}
+.act svg{width:17px;height:17px}
+.act:hover{color:var(--text)}
+.item:hover .act,.act.on{opacity:1}
+.act.on{color:#ff4d6d}
+.on svg .h{fill:currentColor}
+@media (hover:none){.act{opacity:1}}
+
+#player{position:sticky;bottom:0;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+#ytwrap{display:none;width:min(100%,356px);aspect-ratio:16/9;min-height:200px;margin:14px auto 0;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 30%,transparent)}
+#ytwrap.on{display:block}
+#ytwrap iframe{width:100%;height:100%;border:0;display:block}
+#seek{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:var(--line);display:block;cursor:pointer;outline:none}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent2);box-shadow:0 0 10px var(--accent2);opacity:0;transition:opacity .15s}
+#seek::-moz-range-thumb{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent2);opacity:0}
+#seek:hover::-webkit-slider-thumb{opacity:1}#seek:hover::-moz-range-thumb{opacity:1}
+#seek:disabled{cursor:default}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 0 14px}
+.now{display:flex;align-items:center;gap:12px;min-width:0}
+.ctrl{display:flex;align-items:center;gap:18px}
+.ctrl>button{transition:color .15s,transform .15s}
+.ctrl>button:hover{color:var(--accent)}
+.ctrl .sm{color:var(--muted);position:relative}
+.ctrl .sm.on{color:var(--accent)}
+.ctrl .sm svg{width:17px;height:17px}
+#rep .one{position:absolute;top:-5px;right:-6px;font-size:9px;font-weight:700;display:none;color:var(--accent)}
+#rep.one .one{display:block}
+#play{width:44px;height:44px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 24px color-mix(in srgb,var(--accent) 50%,transparent)}
+#play:hover{color:#fff;transform:scale(1.07)}
+#play svg{width:17px;height:17px}
+.right{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+#time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#like{color:var(--muted)}#like:hover{color:var(--text)}#like.on{color:#ff4d6d}
+#like svg{width:18px;height:18px}
+#msg{font-size:12px;color:var(--accent2);padding:0 0 10px;text-align:center}
+#msg:empty{display:none}
+.credit{font-size:11px;color:var(--muted);margin-top:4px}
+@media (max-width:560px){.bar{grid-template-columns:1fr auto}.right{display:none}.ctrl .sm{display:none}nav{gap:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="logo">vibe play</span>
+    <nav id="tabs">
+      <button data-tab="youtube">YouTube</button>
+      <button data-tab="songs">Songs</button>
+      <button data-tab="radio">Radio</button>
+      <button data-tab="liked">Liked</button>
+      <button id="gear" aria-label="Settings"></button>
+    </nav>
+  </header>
+
+  <section id="settings" hidden>
+    <label>YouTube API key
+      <input id="ytkey" type="text" placeholder="AIza…" autocomplete="off">
+    </label>
+    <label>Audius API key (optional)
+      <input id="key" type="text" placeholder="Only if Songs won't load" autocomplete="off">
+    </label>
+    <p>Keys are saved only in this browser. Restrict your YouTube key to this site's address in Google Cloud.</p>
+    <p class="credit">MIT licensed · YouTube · Audius · Radio Browser</p>
+  </section>
+
+  <form id="search"><input id="q" type="search" placeholder="Search" aria-label="Search" enterkeyhint="search"></form>
+  <div id="chips"></div>
+  <p id="status"></p>
+  <ul id="list"></ul>
+</div>
+
+<div id="player">
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+  <div class="wrap">
+    <div id="ytwrap"><div id="yt"></div></div>
+    <div class="bar">
+      <div class="now">
+        <img id="art" alt="">
+        <div class="meta"><p class="t" id="title">Nothing playing</p><p class="a" id="artist">Pick something to play</p></div>
+      </div>
+      <div class="ctrl">
+        <button class="sm" id="shuf" aria-label="Shuffle"></button>
+        <button id="prev" aria-label="Previous"></button>
+        <button id="play" aria-label="Play"></button>
+        <button id="next" aria-label="Next"></button>
+        <button class="sm" id="rep" aria-label="Repeat off"></button>
+      </div>
+      <div class="right">
+        <span id="time"></span>
+        <button id="like" aria-label="Like"></button>
+      </div>
+    </div>
+    <p id="msg"></p>
+  </div>
+</div>
+
+<script>
+/* ================= Icons ================= */
+const I = {
+  play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/>',
+  prev: '<path d="M18 6 9 12l9 6z" fill="currentColor"/><path d="M6 6v12"/>',
+  next: '<path d="M6 6l9 6-9 6z" fill="currentColor"/><path d="M18 6v12"/>',
+  shuffle: '<path d="M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.5-1.6 4.8-3.6M13.2 9.6C14.5 7.6 16 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  repeat: '<path d="M4 11V9a2 2 0 0 1 2-2h13M16 4l3 3-3 3M20 13v2a2 2 0 0 1-2 2H5M8 20l-3-3 3-3"/>',
+  heart: '<path class="h" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  gear: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
+};
+const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;   // static strings only
+
+/* ================= Config ================= */
+const APP = 'VibePlay';
+const AUD = 'https://api.audius.co/v1';
+const YTA = 'https://www.googleapis.com/youtube/v3';
+const RB = ['https://de1.api.radio-browser.info', 'https://nl1.api.radio-browser.info',
+            'https://at1.api.radio-browser.info', 'https://de2.api.radio-browser.info'];
+const CHIPS = {
+  youtube: [['Top in India', { chart: 'IN' }], ['Bollywood', { q: 'bollywood songs' }], ['Punjabi', { q: 'punjabi songs' }],
+            ['Hindi lo-fi', { q: 'hindi lofi' }], ['Tamil', { q: 'tamil songs' }], ['Devotional', { q: 'bhajan' }], ['Top in US', { chart: 'US' }]],
+  songs:   [['Trending', ''], ['Electronic', 'Electronic'], ['Hip-hop', 'Hip-Hop/Rap'], ['Lo-fi', 'Lo-Fi'],
+            ['Pop', 'Pop'], ['Rock', 'Rock'], ['Ambient', 'Ambient']],
+  radio:   [['Top', {}], ['India', { countrycode: 'IN' }], ['Bollywood', { tag: 'bollywood' }],
+            ['Lo-fi', { tag: 'lofi' }], ['Jazz', { tag: 'jazz' }], ['Classical', { tag: 'classical' }], ['News', { tag: 'news' }]]
+};
+const PALETTE = ['#ff4d6d', '#ff9f43', '#ffd23f', '#14d8b0', '#3b82f6', '#8b5cf6', '#ec4899'];
+const PLACEHOLDER = { youtube: 'Search YouTube', songs: 'Search songs', radio: 'Search stations' };
+
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const isoDur = s => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s || '') || []; return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
+const decode = s => new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
+const setImg = (img, url) => { const u = safeUrl(url); if (u) img.src = u; else img.removeAttribute('src'); img.onerror = () => img.removeAttribute('src'); };
+const msg = t => $('msg').textContent = t || '';
+const err = (code) => Object.assign(new Error(code), { code });
+
+let tab = 'youtube', results = [], queue = [], idx = -1, shuffle = false, repeat = 0, seeking = false, reqId = 0;
+let liked = store.get('tunebox-liked', []);
+
+/* ================= YouTube Data API ================= */
+async function ytApi(path, params) {
+  const key = store.get('tunebox-ytkey', '');
+  if (!key) throw err('nokey');
+  const u = new URL(YTA + path);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  u.searchParams.set('key', key);
+  let r; try { r = await fetch(u); } catch { throw err('network'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw err(j.error?.errors?.[0]?.reason || 'http');
+  return j;
+}
+const ytOk = v => v.status?.embeddable !== false;
+const ytItem = v => ({
+  kind: 'yt', id: 'y:' + v.id, vid: v.id, title: decode(v.snippet?.title) || 'Untitled',
+  artist: decode(v.snippet?.channelTitle).replace(/ - Topic$/, ''),
+  art: v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url || '',
+  duration: isoDur(v.contentDetails?.duration), link: 'https://www.youtube.com/watch?v=' + v.id
+});
+function cacheGet(k, ttl) { const c = store.get('tunebox-ytcache', {})[k]; return c && Date.now() - c.t < ttl ? c.items : null; }
+function cacheSet(k, items) {
+  const c = store.get('tunebox-ytcache', {}); c[k] = { t: Date.now(), items };
+  Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(30).forEach(x => delete c[x]);
+  store.set('tunebox-ytcache', c);
+}
+async function ytChart(region) {
+  const k = 'c:' + region, hit = cacheGet(k, 3600e3); if (hit) return hit;
+  const j = await ytApi('/videos', { part: 'snippet,contentDetails,status', chart: 'mostPopular', videoCategoryId: '10', regionCode: region, maxResults: '50' });
+  const items = (j.items || []).filter(ytOk).map(ytItem); cacheSet(k, items); return items;
+}
+async function ytSearch(q) {
+  const k = 's:' + q.toLowerCase(), hit = cacheGet(k, 12 * 3600e3); if (hit) return hit;
+  const s = await ytApi('/search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoCategoryId: '10', maxResults: '25', q });
+  const ids = (s.items || []).map(x => x.id?.videoId).filter(Boolean);
+  if (!ids.length) return [];
+  const v = await ytApi('/videos', { part: 'snippet,contentDetails,status', id: ids.join(',') });
+  const items = (v.items || []).filter(ytOk).map(ytItem); cacheSet(k, items); return items;
+}
+
+/* ================= Audius ================= */
+async function audius(path, params = {}) {
+  const u = new URL(AUD + path);
+  u.searchParams.set('app_name', APP);
+  for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v);
+  const key = store.get('tunebox-key', '');
+  const r = await fetch(u, key ? { headers: { 'x-api-key': key } } : {});
+  if (!r.ok) throw err('audius');
+  return (await r.json()).data || [];
+}
+const song = t => ({
+  kind: 'song', id: 'a:' + t.id, title: t.title || 'Untitled', artist: t.user?.name || 'Unknown artist',
+  art: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '', duration: t.duration,
+  src: `${AUD}/tracks/${encodeURIComponent(t.id)}/stream?app_name=${APP}`,
+  link: t.permalink ? 'https://audius.co' + t.permalink : ''
+});
+
+/* ================= Radio Browser ================= */
+async function radio(params) {
+  const q = new URLSearchParams({ hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '80', ...params });
+  for (const host of RB) { try { const r = await fetch(`${host}/json/stations/search?${q}`); if (r.ok) return await r.json(); } catch {} }
+  throw err('radio');
+}
+const playable = s => { const u = s.url_resolved || ''; return !s.hls && (u.startsWith('https:') || (location.protocol !== 'https:' && u.startsWith('http:'))); };
+const station = s => ({
+  kind: 'radio', id: 'r:' + s.stationuuid, uuid: s.stationuuid, title: (s.name || '').trim() || 'Unnamed station',
+  artist: [s.country, (s.tags || '').split(',').filter(Boolean).slice(0, 2).join(', ')].filter(Boolean).join(' · '),
+  art: s.favicon || '', src: s.url_resolved, link: s.homepage || ''
+});
+
+/* ================= Views ================= */
+function errText(e) {
+  if (tab === 'youtube') return ({
+    nokey: 'Add your YouTube API key in settings to use this tab.',
+    quotaExceeded: "Today's free YouTube searches are used up. They reset at 1:30 pm IST.",
+    keyInvalid: "That YouTube key didn't work. Check it in settings.",
+    badRequest: "That YouTube key didn't work. Check it in settings.",
+    accessNotConfigured: 'Turn on YouTube Data API v3 for your key in Google Cloud.',
+    forbidden: "Your key isn't allowed on this site. Check its restrictions.",
+    ipRefererBlocked: "Your key isn't allowed on this site. Check its restrictions.",
+    network: "Couldn't reach YouTube. Check your connection."
+  })[e.code] || "Couldn't load YouTube. Try again.";
+  if (tab === 'songs') return "Couldn't load songs. Check your connection, or add an Audius key in settings.";
+  return "Couldn't reach the radio directory. Try again.";
+}
+async function show(fetcher, label) {
+  const my = ++reqId;
+  $('status').textContent = 'Loading…'; $('list').replaceChildren();
+  try {
+    const items = await fetcher();
+    if (my !== reqId) return;
+    results = items; renderList();
+    $('status').textContent = items.length ? label : 'Nothing found.';
+  } catch (e) {
+    if (my !== reqId) return;
+    $('status').textContent = errText(e);
+    if (e.code === 'nokey') $('settings').hidden = false;
+  }
+}
+function browse(val, name) {
+  if (tab === 'youtube') show(() => val.chart ? ytChart(val.chart) : ytSearch(val.q), name);
+  else if (tab === 'songs') show(async () => (await audius('/tracks/trending', { genre: val, limit: '50' })).map(song), name);
+  else show(async () => (await radio(val)).filter(playable).map(station), name);
+}
+function setChips() {
+  const c = $('chips'); c.replaceChildren();
+  (CHIPS[tab] || []).forEach(([name, val], i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = i === 0 ? 'on' : ''; b.textContent = name;
+    b.style.setProperty('--c', PALETTE[i % PALETTE.length]);
+    b.onclick = () => { [...c.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); $('q').value = ''; browse(val, name); };
+    c.append(b);
+  });
+}
+const likedStatus = () => liked.length ? `${liked.length} liked` : 'Nothing liked yet.';
+function setTab(t) {
+  tab = t;
+  document.body.dataset.tab = t;
+  document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('search').hidden = t === 'liked';
+  $('q').placeholder = PLACEHOLDER[t] || '';
+  setChips();
+  if (t === 'liked') { reqId++; results = liked.slice(); renderList(); $('status').textContent = likedStatus(); }
+  else { const [name, val] = CHIPS[t][0]; browse(val, name); }
+}
+function subtitle(it) {
+  const parts = [];
+  if (it.kind === 'radio') parts.push('Live');
+  if (it.artist) parts.push(it.artist);
+  if (it.duration) parts.push(fmt(it.duration));
+  return parts.join(' · ');
+}
+function renderList() {
+  const L = $('list'); L.replaceChildren();
+  const curId = queue[idx]?.id;
+  results.forEach((it, i) => {
+    const li = document.createElement('li');
+    li.className = 'item' + (it.kind === 'yt' ? ' yt' : '') + (it.id === curId ? ' cur' : '');
+    const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; setImg(img, it.art);
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const t = document.createElement('p'); t.className = 't'; t.textContent = it.title;      // untrusted: textContent only
+    const a = document.createElement('p'); a.className = 'a'; a.textContent = subtitle(it);
+    meta.append(t, a);
+    const heart = document.createElement('button'); heart.className = 'act' + (isLiked(it) ? ' on' : '');
+    heart.innerHTML = icon('heart'); heart.setAttribute('aria-label', isLiked(it) ? 'Unlike' : 'Like');
+    heart.onclick = e => { e.stopPropagation(); toggleLike(it); };
+    const eq = document.createElement('span'); eq.className = 'eq'; eq.append(...[1, 2, 3].map(() => document.createElement('i')));
+    li.append(img, meta, eq, heart);
+    if (safeUrl(it.link)) {
+      const ln = document.createElement('a'); ln.className = 'act'; ln.href = it.link; ln.target = '_blank'; ln.rel = 'noopener';
+      ln.innerHTML = icon('ext'); ln.setAttribute('aria-label', { yt: 'Watch on YouTube', song: 'Open on Audius', radio: 'Station website' }[it.kind]);
+      ln.onclick = e => e.stopPropagation(); li.append(ln);
+    }
+    li.onclick = () => { queue = results.slice(); load(i); };
+    L.append(li);
+  });
+}
+
+/* ================= Likes ================= */
+const isLiked = it => liked.some(x => x.id === it.id);
+function toggleLike(it) {
+  liked = isLiked(it) ? liked.filter(x => x.id !== it.id) : [...liked, it];
+  store.set('tunebox-liked', liked);
+  if (tab === 'liked') { results = liked.slice(); $('status').textContent = likedStatus(); }
+  renderList(); updateLikeBtn();
+}
+function updateLikeBtn() { const it = queue[idx]; $('like').classList.toggle('on', !!(it && isLiked(it))); }
+$('like').onclick = () => { if (queue[idx]) toggleLike(queue[idx]); };
+
+/* ================= Playback engines ================= */
+const audio = new Audio(); audio.preload = 'none';
+let engine = 'audio', ytPlayer = null, ytReady = null;
+
+function loadYT() {
+  if (ytReady) return ytReady;
+  ytReady = new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => {
+      const vars = { playsinline: 1, rel: 0 };
+      if (location.protocol.startsWith('http')) vars.origin = location.origin;
+      ytPlayer = new YT.Player('yt', {
+        width: '100%', height: '100%', playerVars: vars,
+        events: { onReady: () => resolve(ytPlayer), onStateChange: ytState, onError: ytError }
+      });
+    };
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytReady = null; reject(err('ytload')); };
+    document.head.append(s);
+  });
+  return ytReady;
+}
+function ytState(e) {
+  if (engine !== 'yt') return;
+  if (e.data === 1) setPlaying(true);
+  else if (e.data === 2 || e.data === 5) setPlaying(false);
+  else if (e.data === 0) ended();
+}
+function ytError() {
+  if (engine !== 'yt') return;
+  msg("This video can't play outside YouTube. Skipping…");
+  if (queue.length > 1) setTimeout(() => next(true), 1500);
+}
+const P = {
+  async start(it) {
+    msg('');
+    if (it.kind === 'yt') {
+      audio.pause(); audio.removeAttribute('src');
+      engine = 'yt'; $('ytwrap').classList.add('on');
+      let p; try { p = await loadYT(); } catch { msg("Couldn't load the YouTube player."); return; }
+      if (queue[idx]?.id !== it.id) return;
+      p.loadVideoById(it.vid);
+    } else {
+      if (ytPlayer?.stopVideo) ytPlayer.stopVideo();
+      engine = 'audio'; $('ytwrap').classList.remove('on');
+      audio.src = it.src;
+      audio.play().catch(e => { if (e.name !== 'AbortError') msg("This one won't play right now."); });
+      if (it.kind === 'radio' && it.uuid) fetch(`${RB[0]}/json/url/${encodeURIComponent(it.uuid)}`).catch(() => {});
+    }
+  },
+  resume() { engine === 'yt' ? ytPlayer?.playVideo?.() : audio.play().catch(() => {}); },
+  pause()  { engine === 'yt' ? ytPlayer?.pauseVideo?.() : audio.pause(); },
+  paused() { return engine === 'yt' ? ytPlayer?.getPlayerState?.() !== 1 : audio.paused; },
+  time()   { return engine === 'yt' ? ytPlayer?.getCurrentTime?.() || 0 : audio.currentTime; },
+  dur()    { return engine === 'yt' ? ytPlayer?.getDuration?.() || queue[idx]?.duration || 0 : audio.duration; },
+  seek(t)  { engine === 'yt' ? ytPlayer?.seekTo?.(t, true) : (audio.currentTime = t); }
+};
+
+/* ================= Player controls ================= */
+function paintSeek(pct) { $('seek').style.background = `linear-gradient(90deg, var(--accent), var(--accent2) ${pct}%, var(--line) ${pct}%)`; }
+function load(i) {
+  idx = i; const it = queue[i];
+  $('title').textContent = it.title; $('artist').textContent = it.artist || '';
+  setImg($('art'), it.art);
+  const live = it.kind === 'radio';
+  $('seek').disabled = live; $('seek').value = 0; paintSeek(0);
+  $('time').textContent = live ? 'Live' : '';
+  document.title = `${it.title} · Vibe Play`;
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({
+    title: it.title, artist: it.artist || '', artwork: safeUrl(it.art) ? [{ src: it.art, sizes: '480x480' }] : [] });
+  updateLikeBtn(); renderList();
+  P.start(it);
+}
+function togglePlay() {
+  if (idx < 0) { if (results.length) { queue = results.slice(); load(0); } return; }
+  P.paused() ? P.resume() : P.pause();
+}
+const setPlaying = p => { $('play').innerHTML = icon(p ? 'pause' : 'play'); $('play').setAttribute('aria-label', p ? 'Pause' : 'Play'); document.body.classList.toggle('playing', p); };
+function ended() { if (repeat === 2) { P.seek(0); P.resume(); } else next(true); }
+function next(auto) {
+  if (!queue.length) return;
+  let n;
+  if (shuffle && queue.length > 1) { do { n = Math.floor(Math.random() * queue.length); } while (n === idx); }
+  else n = idx + 1;
+  if (n >= queue.length) { if (repeat === 1 || !auto) n = 0; else { setPlaying(false); return; } }
+  load(n);
+}
+function prev() {
+  if (!queue.length) return;
+  if (queue[idx]?.kind !== 'radio' && P.time() > 3) { P.seek(0); return; }
+  load((idx - 1 + queue.length) % queue.length);
+}
+
+audio.onplay = () => engine === 'audio' && setPlaying(true);
+audio.onpause = () => engine === 'audio' && setPlaying(false);
+audio.onended = () => engine === 'audio' && ended();
+audio.onerror = () => {
+  if (engine !== 'audio' || !audio.src || idx < 0) return;
+  const it = queue[idx];
+  msg(it.kind === 'radio' ? "This station is offline. Try another." : "This track couldn't load. Skipping…");
+  if (it.kind === 'song' && queue.length > 1) setTimeout(() => next(true), 1500);
+};
+
+setInterval(() => {
+  if (idx < 0 || seeking || queue[idx]?.kind === 'radio') return;
+  const t = P.time(), d = P.dur();
+  if (isFinite(d) && d > 0) {
+    const pct = t / d * 100;
+    $('seek').value = Math.round(pct * 10); paintSeek(pct);
+    $('time').textContent = `${fmt(t)} / ${fmt(d)}`;
+  }
+}, 500);
+$('seek').oninput = e => { seeking = true; paintSeek(e.target.value / 10); };
+$('seek').onchange = e => { const d = P.dur(); if (isFinite(d)) P.seek(e.target.value / 1000 * d); seeking = false; };
+
+$('play').onclick = togglePlay;
+$('next').onclick = () => next(false);
+$('prev').onclick = prev;
+$('shuf').onclick = () => { shuffle = !shuffle; $('shuf').classList.toggle('on', shuffle); };
+$('rep').onclick = () => {
+  repeat = (repeat + 1) % 3;
+  $('rep').classList.toggle('on', repeat > 0);
+  $('rep').classList.toggle('one', repeat === 2);
+  $('rep').setAttribute('aria-label', ['Repeat off', 'Repeat all', 'Repeat one'][repeat]);
+};
+
+/* ================= Search, tabs, settings ================= */
+$('search').onsubmit = e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q) { $('status').textContent = 'Type something to search.'; return; }
+  [...$('chips').children].forEach(x => x.classList.remove('on'));
+  const label = `Results for “${q}”`;
+  if (tab === 'youtube') show(() => ytSearch(q), label);
+  else if (tab === 'songs') show(async () => (await audius('/tracks/search', { query: q, limit: '50' })).map(song), label);
+  else show(async () => (await radio({ name: q })).filter(playable).map(station), label);
+};
+document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('gear').onclick = () => { $('settings').hidden = !$('settings').hidden; };
+$('ytkey').value = store.get('tunebox-ytkey', '');
+$('ytkey').onchange = e => { store.set('tunebox-ytkey', e.target.value.trim()); if (tab === 'youtube') setTab('youtube'); };
+$('key').value = store.get('tunebox-key', '');
+$('key').onchange = e => { store.set('tunebox-key', e.target.value.trim()); if (tab === 'songs') setTab('songs'); };
+
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'BUTTON', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight' && isFinite(P.dur())) P.seek(P.time() + 5);
+  else if (e.code === 'ArrowLeft' && isFinite(P.dur())) P.seek(Math.max(0, P.time() - 5));
+});
+if ('mediaSession' in navigator) {
+  navigator.mediaSession.setActionHandler('play', () => P.resume());
+  navigator.mediaSession.setActionHandler('pause', () => P.pause());
+  navigator.mediaSession.setActionHandler('nexttrack', () => next(false));
+  navigator.mediaSession.setActionHandler('previoustrack', prev);
+}
+
+/* ================= Start ================= */
+$('gear').innerHTML = icon('gear');
+['shuf', 'prev', 'next'].forEach((id, i) => $(id).innerHTML = icon(['shuffle', 'prev', 'next'][i]));
+$('rep').innerHTML = icon('repeat') + '<span class="one">1</span>';
+$('like').innerHTML = icon('heart');
+setPlaying(false);
+setTab(store.get('tunebox-ytkey', '') ? 'youtube' : 'songs');
+</script>
+</body>
+</html>
