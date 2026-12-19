@@ -693,9 +693,19 @@ $('sheetClose').onclick = closeSheet;
 /* ================= Lyrics (LRCLIB) ================= */
 const LRC = 'https://lrclib.net/api';
 const lyr = { id: null, state: 'idle', lines: [], plain: '', cur: -1 };
+const GENERIC = /\b(official|lyrical|lyrics?|video|audio|full song|full video|new|latest|song|songs|hd|4k|8k|bhojpuri|haryanvi|punjabi|hindi|tamil|telugu|2\d{3})\b/gi;
 function cleanTitle(t) {
-  return t.replace(/\s*[\(\[\{].*?[\)\]\}]/g, ' ').split(/\s[|\-–—]\s|\|/)[0]
-    .replace(/\b(official|lyrical|lyrics?|video|audio|full song|song|4k|8k|hd)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const parts = t.replace(/\s*[\(\[\{].*?[\)\]\}]/g, ' ').split(/\s[|\-–—]\s|\|/)
+    .map(x => x.replace(/#/g, ' ').replace(GENERIC, ' ').replace(/[^\p{L}\p{M}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim())
+    .filter(x => /\p{L}{2}/u.test(x));
+  return parts[0] || '';
+}
+const LABEL = /(music|records|recordz|hits|vevo|official|films|entertainment|studio|t-series|saregama|\bzee\b|\bsony\b|\btips\b|channel|media|\blabel\b)/i;
+const words = s => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{M}\p{N} ]/gu, ' ').split(/\s+/).filter(w => w.length > 1);
+function sameSong(a, b) {                       // at least half of the shorter title's words match
+  const x = words(a), y = new Set(words(b)); if (!x.length || !y.size) return false;
+  const hit = x.filter(w => y.has(w)).length;
+  return hit / Math.min(x.length, y.size) >= 0.5;
 }
 function parseLrc(text) {
   const out = [];
@@ -708,17 +718,24 @@ function parseLrc(text) {
   return out.sort((a, b) => a.t - b.t);
 }
 async function findLyrics(it) {
-  const title = cleanTitle(it.title), artist = (it.artist || '').split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim();
-  if (!title) return null;
-  const get = new URL(LRC + '/get'); get.searchParams.set('track_name', title); get.searchParams.set('artist_name', artist);
-  if (it.duration) get.searchParams.set('duration', Math.round(it.duration));
+  const title = cleanTitle(it.title);
+  let artist = (it.artist || '').split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim();
+  if (it.kind === 'yt' && LABEL.test(artist)) artist = '';      // YouTube channel names are often record labels
+  if (title.length < 2) return null;
   let j = null;
-  try { const r = await fetch(get); if (r.ok) j = await r.json(); } catch {}
-  if (j && (j.syncedLyrics || j.plainLyrics)) return j;
+  if (artist) {
+    const get = new URL(LRC + '/get'); get.searchParams.set('track_name', title); get.searchParams.set('artist_name', artist);
+    if (it.duration) get.searchParams.set('duration', Math.round(it.duration));
+    try { const r = await fetch(get); if (r.status === 429) throw err('busy'); if (r.ok) j = await r.json(); } catch (e) { if (e.code === 'busy') throw e; }
+    if (j && (j.syncedLyrics || j.plainLyrics)) return j;
+  }
   const s = new URL(LRC + '/search'); s.searchParams.set('q', `${title} ${artist}`.trim());
-  const r = await fetch(s); if (!r.ok) throw err('lyrics');
-  const list = (await r.json()).filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics));
-  const score = x => (x.syncedLyrics ? 2 : 0) - (it.duration && x.duration ? Math.min(2, Math.abs(x.duration - it.duration) / 15) : 0);
+  const r = await fetch(s);
+  if (r.status === 429) throw err('busy');
+  if (!r.ok) throw err('lyrics');
+  const close = x => !it.duration || !x.duration || Math.abs(x.duration - it.duration) <= 20;
+  const list = (await r.json()).filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && sameSong(title, x.trackName || '') && close(x));
+  const score = x => (x.syncedLyrics ? 2 : 0) - (it.duration && x.duration ? Math.abs(x.duration - it.duration) / 15 : 0);
   return list.sort((a, b) => score(b) - score(a))[0] || null;
 }
 async function loadLyrics(it) {
@@ -731,7 +748,7 @@ async function loadLyrics(it) {
     if (!j) lyr.state = 'none';
     else if (j.syncedLyrics) { lyr.lines = parseLrc(j.syncedLyrics); lyr.state = lyr.lines.length ? 'synced' : 'none'; }
     else { lyr.plain = j.plainLyrics; lyr.state = 'plain'; }
-  } catch { if (lyr.id === it.id) lyr.state = 'error'; }
+  } catch (e) { if (lyr.id === it.id) lyr.state = e.code === 'busy' ? 'busy' : 'error'; }
   if (sheetMode === 'lyrics') renderLyrics();
 }
 function renderLyrics() {
@@ -746,6 +763,7 @@ function renderLyrics() {
   if (lyr.state === 'radio') return say('Radio stations don’t have lyrics.');
   if (lyr.state === 'none') return say('No lyrics found for this song.');
   if (lyr.state === 'error') return say('Couldn’t reach the lyrics service. Try again in a moment.');
+  if (lyr.state === 'busy') { lyr.id = null; return say('The lyrics service is busy. Close and reopen lyrics in a minute.'); }
   if (lyr.state === 'plain') {
     lyr.plain.split('\n').forEach(t => { const p = document.createElement('p'); p.className = 'ln'; p.textContent = t || ' '; body.append(p); });
     const n = document.createElement('p'); n.className = 'src'; n.textContent = 'These lyrics aren’t timed to the song. From LRCLIB.'; body.append(n);
