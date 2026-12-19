@@ -1,6 +1,6 @@
 // Vibe Play service worker: lets the app install and open even with a poor connection.
 // Always tries the network first, so updates show up straight away.
-const CACHE = 'vibe-play-v1';
+const CACHE = 'vibe-play-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

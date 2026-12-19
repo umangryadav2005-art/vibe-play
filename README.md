@@ -6,7 +6,7 @@ A lightweight, single-file music player for the browser. Search and play YouTube
 
 ## Features
 
-- **One search for everything**: YouTube, [Audius](https://audius.co) songs and live radio from [Radio Browser](https://www.radio-browser.info) in a single list
+- **One search for everything**: YouTube, [Audius](https://audius.co), [Jamendo](https://www.jamendo.com) and [Internet Archive](https://archive.org/details/audio) songs, plus live radio from [Radio Browser](https://www.radio-browser.info), in a single list
 - **Synced lyrics** from [LRCLIB](https://lrclib.net), highlighted line by line; tap a line to jump to it
 - **Playlists, liked songs and recently played** in the Library tab
 - **Up next queue**: play next, add to queue, reorder by removing
@@ -14,7 +14,8 @@ A lightweight, single-file music player for the browser. Search and play YouTube
 - **Sleep timer**, recent searches, share links for any song
 - **Back up your library** to a file and load it on another device
 - **Installable**: add it to your phone or PC home screen like an app
-- Calm light and dark design that takes its colour from the song that's playing
+- **For you**, listening stats, voice search, keep-playing with similar songs, sync across devices, Hindi interface
+- Calm, minimal light and dark design that takes its colour from the song that's playing
 
 ## Download & run
 
