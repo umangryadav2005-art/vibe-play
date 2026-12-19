@@ -1,14 +1,20 @@
 # Vibe Play
 
+**Open it here:** https://umangryadav2005-art.github.io/vibe-play/
+
 A lightweight, single-file music player for the browser. Search and play YouTube, stream trending tracks from Audius, and tune in to live internet radio — all from one page, no install or build step.
 
 ## Features
 
-- **YouTube** – search and browse charts, played through the official YouTube player
-- **Songs** – trending and searchable tracks from [Audius](https://audius.co)
-- **Radio** – thousands of live stations via [Radio Browser](https://www.radio-browser.info)
-- **Liked** – save favourites; they stay in your browser
-- Play / pause, next / previous, seek bar
+- **One search for everything**: YouTube, [Audius](https://audius.co) songs and live radio from [Radio Browser](https://www.radio-browser.info) in a single list
+- **Synced lyrics** from [LRCLIB](https://lrclib.net), highlighted line by line; tap a line to jump to it
+- **Playlists, liked songs and recently played** in the Library tab
+- **Up next queue**: play next, add to queue, reorder by removing
+- **Picks up where you left off** when you reopen the app
+- **Sleep timer**, recent searches, share links for any song
+- **Back up your library** to a file and load it on another device
+- **Installable**: add it to your phone or PC home screen like an app
+- Calm light and dark design that takes its colour from the song that's playing
 
 ## Download & run
 
