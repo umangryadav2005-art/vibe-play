@@ -1,4 +1,4 @@
-# YouTube proxy (Cloudflare Worker)
+# Vibe Play server (Cloudflare Worker)
 
 This small Worker lets Vibe Play use YouTube **without each user needing an API key**. Your key is stored as a secret on Cloudflare and never appears in the app or this repo. Results are cached at the edge, so popular searches and charts don't use up your daily quota.
 
@@ -32,6 +32,14 @@ const YT_PROXY = 'https://vibe-play-yt.YOURNAME.workers.dev';
 ```
 
 Commit, and the YouTube tab now works for everyone with no setup.
+
+## Optional extras
+
+- **Library sync**: create a KV namespace (Storage & databases → Workers KV), then add it to the Worker under **Settings → Bindings → KV namespace** with the variable name `SYNC`.
+- **Jamendo songs**: register a free app at [devportal.jamendo.com](https://devportal.jamendo.com), then add its Client ID under **Settings → Variables and Secrets** as a Text variable named `JAMENDO_ID`.
+- **Internet Archive songs** work without any setup.
+
+Each visitor can make up to 25 new YouTube searches an hour (repeats come from the cache and don't count).
 
 ## Limits
 
