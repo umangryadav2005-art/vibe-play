@@ -158,7 +158,7 @@ body.playing .eq i{animation:eq 1.1s ease-in-out infinite}
 /* full-screen now playing */
 body.full{overflow:hidden}
 body.full #player{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);display:grid;grid-template-columns:1fr 1fr 1fr;
-  grid-template-rows:auto minmax(0,1fr) auto auto auto auto auto auto;
+  grid-template-rows:auto minmax(min-content,1fr) auto auto auto auto auto auto;
   grid-template-areas:"top top top" "media media media" "now now like" "seek seek seek" "time time time" "ctrl ctrl ctrl" "lyr . queue" "msg msg msg";
   padding:calc(10px + env(safe-area-inset-top)) max(1.5rem,calc(50vw - 260px)) calc(22px + env(safe-area-inset-bottom));animation:rise .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{transform:translateY(30px);opacity:.4}}
@@ -169,7 +169,7 @@ body.full #fullTop{grid-area:top;display:grid;grid-template-columns:40px 1fr 40p
 #fullTop p{text-align:center;font-size:13px;color:var(--muted)}
 #collapse{width:40px;height:40px;display:flex;align-items:center;justify-content:flex-start;color:var(--text)}#collapse svg{width:26px;height:26px}
 body.full #bigArt{grid-area:media;display:block;align-self:center;justify-self:center;width:min(100%,44vh,440px);aspect-ratio:1;object-fit:cover;border-radius:8px;box-shadow:0 24px 60px -24px rgba(20,14,30,.45);margin:12px 0 28px}
-body.full #ytwrap.on{grid-area:media;align-self:center;width:100%;min-height:200px;margin:12px 0 28px;border-radius:8px}
+body.full #ytwrap.on{grid-area:media;align-self:center;justify-self:center;width:min(100%,max(356px,calc((100vh - 400px) * 1.78)));min-height:200px;margin:12px 0 28px;border-radius:8px}
 body.full #ytwrap.on~#bigArt{display:none}
 body.full .now{grid-area:now;cursor:default;min-width:0}
 body.full #art{display:none}
