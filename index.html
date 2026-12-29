@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ECEAF0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1D1B22" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Search YouTube, Audius songs and live radio in one calm player.">
@@ -36,11 +36,10 @@ body::before{content:"";position:fixed;left:-10%;right:-10%;top:-30vh;height:80v
 /* header */
 header{display:flex;align-items:baseline;justify-content:space-between;padding:2.75rem 0 2.25rem;gap:12px;flex-wrap:wrap}
 .brand{margin:0;line-height:0}.logo{display:block;height:26px;width:auto;border-radius:3px}
-nav{display:flex;align-items:baseline;gap:22px;font-size:14px}
-nav button{color:var(--muted);transition:color .2s}
-nav button:hover,nav button.on{color:var(--text)}
-#gear{color:var(--faint);align-self:center}#gear:hover{color:var(--text)}
-#gear svg{width:18px;height:18px}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);max-width:600px;margin:0 auto;padding:6px .75rem calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;font-size:11px;color:var(--faint);transition:color .15s}
+#tabs button:hover{color:var(--muted)}#tabs button.on{color:var(--text)}
+#tabs svg{width:21px;height:21px}#tabs button.on svg{stroke-width:2}
 
 /* settings */
 #settings{padding:0 0 2rem;margin-bottom:1.5rem;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);display:grid;gap:18px}
@@ -178,7 +177,7 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:560px){
   header{padding:2rem 0 1.75rem}
-  nav{gap:16px}.logo{height:17px}#search input{font-size:26px}
+  .logo{height:20px}#search input{font-size:26px}
   .bar{grid-template-columns:1fr auto;row-gap:8px;padding:10px 0 12px}
   .right{grid-column:1/-1;justify-content:space-between}
   .lyrics .ln{font-size:24px}
@@ -189,12 +188,6 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
 <div class="wrap">
   <header>
     <h1 class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 100" class="logo" role="img" aria-label="Vibe Play"><g transform="translate(0 0)"><rect width="100" height="100" fill="#FF4B33"></rect><path d="M0 0 H100 L50 100 Z" fill="#FFFFFF"></path></g><g transform="translate(100 0)"><rect width="100" height="100" fill="#FFC91F"></rect><path d="M34 42 H66 V100 H34 Z" fill="#14121F"></path><circle cx="50" cy="19" r="17" fill="#14121F"></circle></g><g transform="translate(200 0)"><rect width="100" height="100" fill="#2F5BFF"></rect><path d="M14 0 H57 A25 25 0 0 1 57 50 H14 Z M14 50 H62 A25 25 0 0 1 62 100 H14 Z" fill="#FF9EC7"></path><circle cx="50" cy="25" r="9" fill="#2F5BFF"></circle><circle cx="54" cy="75" r="9" fill="#2F5BFF"></circle></g><g transform="translate(300 0)"><rect width="100" height="100" fill="#FF9EC7"></rect><path d="M14 0 H86 V24 H42 V38 H76 V62 H42 V76 H86 V100 H14 Z" fill="#14121F"></path></g><g transform="translate(424 0)"><rect width="100" height="100" fill="#00875A"></rect><path d="M14 0 H54 A34 34 0 0 1 54 68 H42 V100 H14 Z" fill="#FFC91F"></path><path d="M41 15 V53 L71 34 Z" fill="#14121F"></path></g><g transform="translate(524 0)"><rect width="100" height="100" fill="#FF9EC7"></rect><path d="M14 0 H46 V68 H88 V100 H14 Z" fill="#2F5BFF"></path></g><g transform="translate(624 0)"><rect width="100" height="100" fill="#FF4B33"></rect><path d="M50 0 L100 100 H0 Z" fill="#14121F"></path><path d="M31 100 A19 19 0 0 1 69 100 Z" fill="#FF4B33"></path></g><g transform="translate(724 0)"><rect width="100" height="100" fill="#2F5BFF"></rect><path d="M0 0 H34 L50 26 L66 0 H100 L65 60 V100 H35 V60 Z" fill="#FFFFFF"></path></g></svg></h1>
-    <nav id="tabs">
-      <button data-tab="music" data-i18n="music">Music</button>
-      <button data-tab="radio" data-i18n="radio">Radio</button>
-      <button data-tab="library" data-i18n="library">Library</button>
-      <button id="gear" data-i18n-label="settings" aria-label="Settings"></button>
-    </nav>
   </header>
 
   <section id="settings" hidden>
@@ -271,13 +264,20 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
     </div>
     <p id="msg"></p>
   </div>
+  <nav id="tabs" aria-label="Main">
+    <button type="button" data-tab="music"><i data-ico="home"></i><span data-i18n="navHome">Home</span></button>
+    <button type="button" id="goSearch"><i data-ico="search"></i><span data-i18n="navSearch">Search</span></button>
+    <button type="button" data-tab="radio"><i data-ico="radio"></i><span data-i18n="radio">Radio</span></button>
+    <button type="button" data-tab="library"><i data-ico="library"></i><span data-i18n="library">Library</span></button>
+    <button type="button" id="gear" aria-expanded="false"><i data-ico="account"></i><span data-i18n="navAccount">Account</span></button>
+  </nav>
 </div>
 
 <script>
 /* ================= Words (English / हिन्दी) ================= */
 const T = {
   en: {
-    music: 'Music', radio: 'Radio', library: 'Library', settings: 'Settings', language: 'Language',
+    music: 'Music', navHome: 'Home', navSearch: 'Search', navAccount: 'Account', radio: 'Radio', library: 'Library', settings: 'Settings', language: 'Language',
     phMusic: 'Search songs, artists or stations', phRadio: 'Search stations',
     voice: 'Search by voice', listening: 'Listening…', voiceFail: "Didn't catch that. Try again.", micBlocked: 'Allow the microphone to search by voice.',
     forYou: 'For you', topIndia: 'Top in India', bollywood: 'Bollywood', punjabi: 'Punjabi', lofi: 'Hindi lo-fi', tamil: 'Tamil', devotional: 'Devotional', global: 'Global hits',
@@ -326,7 +326,7 @@ const T = {
     eRadio: "Couldn't reach the radio directory. Try again."
   },
   hi: {
-    music: 'संगीत', radio: 'रेडियो', library: 'लाइब्रेरी', settings: 'सेटिंग्स', language: 'भाषा',
+    music: 'संगीत', navHome: 'होम', navSearch: 'खोजें', navAccount: 'अकाउंट', radio: 'रेडियो', library: 'लाइब्रेरी', settings: 'सेटिंग्स', language: 'भाषा',
     phMusic: 'गाने, कलाकार या स्टेशन खोजें', phRadio: 'स्टेशन खोजें',
     voice: 'बोलकर खोजें', listening: 'सुन रहे हैं…', voiceFail: 'समझ नहीं आया। फिर से बोलें।', micBlocked: 'बोलकर खोजने के लिए माइक की अनुमति दें।',
     forYou: 'आपके लिए', topIndia: 'भारत में टॉप', bollywood: 'बॉलीवुड', punjabi: 'पंजाबी', lofi: 'हिंदी लो-फ़ाई', tamil: 'तमिल', devotional: 'भक्ति', global: 'दुनिया के हिट',
@@ -397,6 +397,11 @@ const I = {
   lyrics: '<path d="M5 6h14M5 10h10M5 14h12M5 18h7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  home: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  radio: '<circle cx="12" cy="12" r="2"/><path d="M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 18.7a9.5 9.5 0 0 1 0-13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>',
+  library: '<path d="M5 4v16M9.5 4v16"/><path d="m14 4.6 4.6 15"/>',
+  account: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
   gear: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;   // static strings only
@@ -688,14 +693,14 @@ function setChips(activeLib) {
     b.onclick = e => {
       if (val.make) { askName(b, t('newPlaylist'), '', nm => { const p = newPlaylist(nm); libView = p.id; setChips(p.id); showLib(p.id); }); return; }
       [...c.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); chipOn = i;
-      $('q').value = ''; searched = false; browse(val, b.textContent);
+      $('q').value = ''; searched = false; markDock(); browse(val, b.textContent);
     };
     c.append(b);
   });
 }
 function setTab(tb) {
   tab = tb; closeMenu(); chipOn = 0; searched = false; $('kinds').hidden = true;
-  document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tb));
+  markDock();
   $('search').hidden = tb === 'library';
   $('q').placeholder = tb === 'radio' ? t('phRadio') : t('phMusic');
   setChips(libView);
@@ -1287,7 +1292,7 @@ $('search').onsubmit = e => {
   searches = [q, ...searches.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 8); store.set(K.searches, searches);
   [...$('chips').children].forEach(x => x.classList.remove('on')); chipOn = -1;
   const label = t('resultsFor', { q });
-  searched = true;
+  searched = true; markDock();
   if (tab === 'music') show(() => musicFind(q, '', true), label);
   else show(async () => (await radio({ name: q })).filter(playable).map(station), label);
   $('q').blur();
@@ -1308,8 +1313,20 @@ if (Speech) {
 }
 
 /* ================= Settings ================= */
-document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
-$('gear').onclick = e => { e.stopPropagation(); $('settings').hidden = !$('settings').hidden; };
+document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.onclick = () => { $('settings').hidden = true; setTab(b.dataset.tab); toTop(); });
+// Bottom bar: Home, Search, Radio, Library, Account
+function markDock() {
+  const acct = !$('settings').hidden, typing = document.activeElement === $('q') || searched;
+  document.querySelectorAll('#tabs button').forEach(b => {
+    const on = acct ? b.id === 'gear' : b.id === 'goSearch' ? tab === 'music' && typing : b.dataset.tab === tab && !(tab === 'music' && typing);
+    b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  $('gear').setAttribute('aria-expanded', String(acct));
+}
+const toTop = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+$('gear').onclick = e => { e.stopPropagation(); $('settings').hidden = !$('settings').hidden; markDock(); toTop(); };
+$('goSearch').onclick = () => { $('settings').hidden = true; if (tab !== 'music') setTab('music'); toTop(); $('q').focus(); markDock(); };
+$('q').addEventListener('focus', markDock); $('q').addEventListener('blur', () => setTimeout(markDock, 150));
 $('ytkey').value = store.get('tunebox-ytkey', '');
 $('ytkey').onchange = e => { store.set('tunebox-ytkey', e.target.value.trim()); if (tab === 'music') setTab('music'); };
 $('key').value = store.get('tunebox-key', '');
@@ -1453,7 +1470,7 @@ if ('mediaSession' in navigator) {
 new ResizeObserver(() => document.documentElement.style.setProperty('--ph', $('player').offsetHeight + 'px')).observe($('player'));
 
 /* ================= Start ================= */
-$('gear').innerHTML = icon('gear'); $('mic').innerHTML = icon('mic');
+document.querySelectorAll('#tabs i[data-ico]').forEach(i => { i.outerHTML = icon(i.dataset.ico); }); $('mic').innerHTML = icon('mic');
 $('prev').innerHTML = icon('prev'); $('next').innerHTML = icon('next');
 $('like').innerHTML = icon('heart'); $('lyr').innerHTML = icon('lyrics'); $('qbtn').innerHTML = icon('queue');
 $('sheetClose').innerHTML = icon('close');
