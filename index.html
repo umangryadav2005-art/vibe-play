@@ -427,7 +427,24 @@ const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 const fmt = s => { if (!isFinite(s) || s < 0) return '0:00'; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 const isoDur = s => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s || '') || []; return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); };
 const decode = s => new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
-const setImg = (img, url) => { const u = safeUrl(url); if (u) img.src = u; else img.removeAttribute('src'); img.onerror = () => img.removeAttribute('src'); };
+// A soft letter tile for songs that come without a cover picture.
+const coverFor = label => { const ch = ([...String(label || '').replace(/[^\p{L}\p{N}]/gu, '')][0] || '♪').toUpperCase().replace(/[<&>]/g, '');
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#7D6B8C" fill-opacity=".2"/><text x="32" y="43" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="30" fill="#7D6B8C">${ch}</text></svg>`); };
+const setImg = (img, url, label) => { const u = safeUrl(url), fb = coverFor(label); img.onerror = () => { img.onerror = null; img.src = fb; }; img.src = u || fb; };
+// Internet Archive uploads often repeat the album name and year inside the title.
+function tidyTitle(t) {
+  const words = String(t || '').replace(/[_]+/g, ' ').split(/\s+/).filter(Boolean), out = [], seen = new Set();
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i], k = w.toLowerCase();
+    if (/^\d{1,2}$/.test(w) && /^\d{4}$/.test(words[i - 1] || '') && i < words.length - 1) continue;   // track number after a year, like 1962 07
+    let n = 0; while (n < 4 && i + n < words.length && seen.has(words.slice(i, i + n + 1).join(' ').toLowerCase())) n++;
+    if (n && (n > 1 || /^\d{4}$/.test(w))) { i += n - 1; continue; }  // repeated phrase or year
+    out.push(w);
+    for (let j = Math.max(0, out.length - 4); j < out.length; j++) seen.add(out.slice(j).join(' ').toLowerCase());
+    seen.add(k);
+  }
+  return out.join(' ') || String(t || '');
+}
 let msgTimer;
 const msg = text => { $('msg').textContent = text || ''; clearTimeout(msgTimer); if (text) msgTimer = setTimeout(() => { $('msg').textContent = ''; }, 6000); };
 const err = code => Object.assign(new Error(code), { code });
@@ -502,7 +519,7 @@ async function viaServer(path) {
 const jamSongs = params => viaServer('/jamendo?' + new URLSearchParams(params)).then(a => cleanList(a.map(x => ({
   kind: 'jam', jid: String(x.id), title: x.title, artist: x.artist, art: x.image, duration: x.duration, src: x.audio, link: x.link }))));
 const iaSongs = q => viaServer('/ia?q=' + encodeURIComponent(q)).then(a => cleanList(a.map(x => ({
-  kind: 'ia', title: x.title, artist: x.artist, art: x.image, duration: x.duration, src: x.audio, link: x.link }))));
+  kind: 'ia', title: tidyTitle(x.title), artist: x.artist, art: x.image, duration: x.duration, src: x.audio, link: x.link }))));
 
 /* ================= Radio Browser ================= */
 async function radio(params) {
@@ -771,7 +788,7 @@ function row(it, onPlay, opts = {}) {
   const li = document.createElement('li');
   li.className = 'item' + (opts.cur ? ' cur' : '');
   li.tabIndex = 0;
-  const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; setImg(img, it.art);
+  const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; setImg(img, it.art, it.title);
   const meta = document.createElement('div'); meta.className = 'meta';
   const ti = document.createElement('p'); ti.className = 't'; ti.textContent = it.title;      // untrusted: textContent only
   const a = document.createElement('p'); a.className = 'a'; a.textContent = it.kind === 'radio' ? [t('live'), it.artist].filter(Boolean).join(' · ') : it.artist;
@@ -1118,7 +1135,7 @@ const P = {
 function paintSeek(pct) { $('seek').style.background = `linear-gradient(90deg, var(--text) ${pct}%, var(--line) ${pct}%)`; }
 function showNow(it) {
   $('title').textContent = it.title; $('artist').textContent = it.artist || '';
-  setImg($('art'), it.art);
+  setImg($('art'), it.art, it.title);
   const artUrl = safeUrl(it.art);
   document.body.style.setProperty('--art', artUrl ? `url("${artUrl.replace(/["\\()]/g, encodeURIComponent)}")` : 'none');
   const live = it.kind === 'radio';
