@@ -539,6 +539,7 @@ function shown(it) {
   if (it.kind === 'yt') {
     title = title.replace(/#[\p{L}\p{N}_]+/gu, ' ')
       .replace(/\s*[\(\[]\s*(official|lyric|lyrics|lyrical|full|audio|video|music video|hd|4k|visuali[sz]er|explicit|from\b|prod\.?|out now|new song|latest)[^\)\]]*[\)\]]/gi, ' ');
+    title = title.replace(/^\s*((full|official|lyrical|lyric)\s+)?(video|song|audio|lyrics?)\s*[:：-]\s*/i, '');
     const parts = title.split(/\s*[|｜।]\s*/).map(x => x.trim()).filter(Boolean);
     title = parts[0] || title;
     const lowA = artist.toLowerCase();
@@ -549,9 +550,9 @@ function shown(it) {
     const m = title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
     if (m) {
       const who = m[1].toLowerCase(), first = who.split(/\s*(?:,|&|\bx\b|\bft\.?|\bfeat\.?|\bwith\b)\s*/)[0];
-      if (lowA && (who.includes(lowA) || lowA.includes(first) || (realArtist(artist) === '' && m[1].length < 40))) {
+      if (lowA && (who.includes(lowA) || lowA.includes(first))) {           // "Artist - Song" on the artist's own channel
         title = m[2]; artist = m[1].replace(/\s+(x|&)\s+/gi, ', ').trim();
-      }
+      } else if (realArtist(artist) === '') title = m[1];                    // label channels in India use "Song - Movie"
     }
     title = title.replace(/\s+((latest|new|superhit|hit)\s+)*((folk|haryanvi|punjabi|bhojpuri|hindi|rajasthani|gujarati|marathi|telugu|tamil|dj)\s+)*(songs?|gaana|geet)?\s*(\b(19|20)\d\d\b)?\s*$/i, ' ');
     title = title.replace(/\s{2,}/g, ' ').replace(/^[\s\-–—|:,.]+|[\s\-–—|:,.]+$/g, '').trim();
@@ -1273,7 +1274,7 @@ async function findLyrics(it) {
 }
 // Genius: finds the song through your server (the Genius token stays there), then shows Genius's own lyrics box.
 async function findGenius(it) {
-  const title = cleanTitle(shown(it).title || it.title), artist = it.kind === 'yt' ? realArtist(shown(it).artist) : (shown(it).artist || '').split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim();
+  const title = cleanTitle(it.kind === 'yt' ? it.title : shown(it).title), artist = it.kind === 'yt' ? realArtist(it.artist) : (it.artist || '').split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim();
   if (title.length < 2) return null;
   const hits = await viaServer('/genius?q=' + encodeURIComponent(`${title} ${artist}`.trim()));
   const ok = hits.filter(h => /^\d{1,12}$/.test(String(h.id)) && sameSong(title, String(h.title || '')));
