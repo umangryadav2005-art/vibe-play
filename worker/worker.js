@@ -16,10 +16,10 @@ const HOUR = 3600;
 // Only these YouTube endpoints and parameters are passed through, so the key can't be used for anything else.
 const ROUTES = {
   '/search': ['part', 'type', 'videoEmbeddable', 'videoCategoryId', 'maxResults', 'q', 'regionCode'],
-  '/videos': ['part', 'chart', 'videoCategoryId', 'regionCode', 'maxResults', 'id']
+  '/videos': ['part', 'chart', 'videoCategoryId', 'regionCode', 'maxResults', 'id'], '/playlistItems': ['part', 'playlistId', 'maxResults', 'pageToken'], '/playlists': ['part', 'id']
 };
 // Fresh (uncached) requests one visitor may make per hour. A search costs 100 of the 10,000 daily quota units.
-const LIMITS = { '/search': 25, '/videos': 200, 'sync-read': 120, 'sync-write': 120, jamendo: 60, ia: 60, genius: 60 };
+const LIMITS = { '/search': 25, '/videos': 200, 'sync-read': 120, 'sync-write': 120, jamendo: 60, ia: 60, genius: 60, '/playlistItems': 100, '/playlists': 50, iafile: 40 };
 const MAX_LIBRARY = 400 * 1024;
 
 export default {
@@ -37,6 +37,7 @@ export default {
 
     if (request.method !== 'GET') return json(apiError('badRequest', 'Method not allowed'), 405, cors);
     if (path === '/jamendo') return cached(ctx, ip, cors, 'jamendo', url, ['search', 'popular', 'similar'], 12 * HOUR, p => jamendo(env, { searchParams: p }));
+    if (path === '/iafile') return iaFile(url, ip, ctx, cors);
     if (path === '/genius') return cached(ctx, ip, cors, 'genius', url, ['q'], 7 * 24 * HOUR, p => genius(env, { searchParams: p }));
     if (path === '/ia') return cached(ctx, ip, cors, 'ia', url, ['q'], 24 * HOUR, p => archive({ searchParams: p }));
     if (!env.YT_KEY) return json(apiError('proxyNoKey', 'YT_KEY secret is not set on the Worker'), 500, cors);
@@ -206,3 +207,6 @@ const json = (obj, status, headers) =>
 
 // Genius: finds the song so the app can show Genius's own lyrics box. The token is the GENIUS_TOKEN secret.
 async function genius(env, url) { if (!env.GENIUS_TOKEN) throw fail('Genius is not set up on this server', 501); const q = (url.searchParams.get('q') || '').slice(0, 100); if (!q) throw fail('missing query', 400); const r = await fetch('https://api.genius.com/search?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + env.GENIUS_TOKEN, Accept: 'application/json' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw fail('Genius error', 502); return { items: (j.response?.hits || []).filter(h => h.type === 'song' && h.result?.id).slice(0, 5).map(h => ({ id: h.result.id, title: h.result.title || '', artist: h.result.primary_artist?.name || '', url: h.result.url || '' })) }; }
+
+// Internet Archive files for saving offline: archive.org doesn't let other sites save them directly, so they pass through here. Audio only, up to 40 MB.
+async function iaFile(url, ip, ctx, cors) { const p = url.searchParams.get('p') || ''; if (!/^[\w.\-]+\/[^?#]{1,400}$/.test(p) || p.includes('..')) return json({ error: 'bad file' }, 400, cors); if (!(await allow(ctx, ip, 'iafile', LIMITS.iafile))) return json({ error: 'busy' }, 429, cors); let r; try { r = await fetch('https://archive.org/download/' + p, { redirect: 'follow' }); } catch { return json({ error: 'network' }, 502, cors); } const type = r.headers.get('Content-Type') || ''; if (!r.ok || !/^(audio\/|application\/ogg|video\/ogg)/.test(type)) return json({ error: 'not audio' }, 502, cors); const len = +r.headers.get('Content-Length') || 0; if (len > 40e6) return json({ error: 'too big' }, 413, cors); const h = new Headers(cors); h.set('Content-Type', type); if (len) h.set('Content-Length', String(len)); h.set('Cache-Control', 'no-store'); return new Response(r.body, { status: 200, headers: h }); }
