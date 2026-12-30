@@ -239,6 +239,11 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
 .lyrics .ln.now{color:var(--text)}
 .lyrics p.ln{color:var(--text);font-size:21px}
 .lyrics .src{font-size:12px;color:var(--faint);margin-top:2rem}
+.lyrics .gbtn{margin-top:14px;padding:8px 14px;border-radius:999px;background:var(--hover);color:var(--text);font-size:13px;font-weight:600}
+.lyrics .gbtn:hover{background:color-mix(in srgb,var(--text) 12%,transparent)}
+#sheetBody.gen{padding:0 0 1rem!important;display:flex;flex-direction:column;gap:10px}
+#sheetBody.gen iframe{flex:1;min-height:60vh;width:100%;border:0;border-radius:8px;background:#fff}
+#sheetBody.gen .gbtn{align-self:flex-start;padding:8px 14px;border-radius:999px;background:var(--hover);color:var(--text);font-size:13px;font-weight:600}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:560px){
@@ -285,7 +290,7 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
       <label style="margin-top:12px"><span data-i18n="audKey">Audius API key</span><input id="key" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="audKeyPh" placeholder="Only if Audius songs stop loading"></label>
       <p style="margin-top:10px" data-i18n="keysNote">YouTube works without a key. Add your own only if searches stop because the shared daily limit ran out. Keys stay in this browser.</p>
     </div>
-    <p class="credit">MIT licensed · YouTube · Audius · Jamendo · Internet Archive · Openverse · Mixcloud · Radio Browser · LRCLIB</p>
+    <p class="credit">MIT licensed · YouTube · Audius · Jamendo · Internet Archive · Openverse · Mixcloud · Radio Browser · LRCLIB · Genius</p>
   </section>
 
   <form id="search"><input id="q" type="search" aria-label="Search" enterkeyhint="search" autocomplete="off"><button type="button" id="mic" hidden></button></form>
@@ -371,7 +376,7 @@ const T = {
     pausingIn: 'Pausing in {n} min', stopAfter: 'Stopping after this song', sleepOff: 'Sleep timer off.', sleepPaused: 'Sleep timer: paused.', sleepEnded: 'Sleep timer: stopped after this song.',
     lyricsPlay: 'Play a song to see its lyrics here.', looking: 'Looking for lyrics…', radioNo: 'Radio stations don’t have lyrics.', noLyrics: 'No lyrics found for this song.',
     lyrErr: 'Couldn’t reach the lyrics service. Try again in a moment.', lyrBusy: 'The lyrics service is busy. Close and reopen lyrics in a minute.',
-    lyrSrc: 'Lyrics from LRCLIB. Tap a line to jump to it.', lyrPlain: 'These lyrics aren’t timed to the song. From LRCLIB.',
+    lyrSrc: 'Lyrics from LRCLIB. Tap a line to jump to it.', onGenius: 'Genius lyrics and meanings', noGenius: 'Genius doesn’t have this song.', backSynced: 'Back to lyrics that follow the song', lyrPlain: 'These lyrics aren’t timed to the song. From LRCLIB.',
     because: 'Because you played {a}', mostPlayed: 'Your most played', likedLately: 'Liked lately', forYouEmpty: 'Play a few songs and this page will fill with picks for you.',
     thisMonth: 'This month', listened: 'listened', topArtists: 'Top artists', topSongs: 'Top songs', statsEmpty: 'Your listening stats will appear after you play some music.',
     plays: '{n} plays', play1: '1 play', hm: '{h} h {m} min', mOnly: '{m} min',
@@ -420,7 +425,7 @@ const T = {
     pausingIn: '{n} मिनट में रुकेगा', stopAfter: 'इस गाने के बाद रुकेगा', sleepOff: 'स्लीप टाइमर बंद।', sleepPaused: 'स्लीप टाइमर: रोका गया।', sleepEnded: 'स्लीप टाइमर: इस गाने के बाद रोका गया।',
     lyricsPlay: 'बोल देखने के लिए कोई गाना चलाएँ।', looking: 'बोल ढूँढ रहे हैं…', radioNo: 'रेडियो स्टेशन के बोल नहीं होते।', noLyrics: 'इस गाने के बोल नहीं मिले।',
     lyrErr: 'बोल वाली सेवा से जुड़ नहीं पाए। थोड़ी देर में फिर कोशिश करें।', lyrBusy: 'बोल वाली सेवा व्यस्त है। एक मिनट बाद फिर खोलें।',
-    lyrSrc: 'बोल LRCLIB से। किसी लाइन पर टैप करके वहाँ पहुँचें।', lyrPlain: 'ये बोल गाने के साथ नहीं चलते। LRCLIB से।',
+    lyrSrc: 'बोल LRCLIB से। किसी लाइन पर टैप करके वहाँ पहुँचें।', onGenius: 'Genius पर बोल और मतलब', noGenius: 'यह गाना Genius पर नहीं है।', backSynced: 'गाने के साथ चलने वाले बोल पर वापस', lyrPlain: 'ये बोल गाने के साथ नहीं चलते। LRCLIB से।',
     because: 'क्योंकि आपने {a} सुना', mostPlayed: 'आपके सबसे ज़्यादा सुने', likedLately: 'हाल में पसंद किए', forYouEmpty: 'कुछ गाने सुनें, फिर यहाँ आपके लिए सुझाव दिखेंगे।',
     thisMonth: 'इस महीने', listened: 'सुना', topArtists: 'टॉप कलाकार', topSongs: 'टॉप गाने', statsEmpty: 'कुछ संगीत सुनने के बाद आपके आँकड़े यहाँ दिखेंगे।',
     plays: '{n} बार', play1: '1 बार', hm: '{h} घं {m} मि', mOnly: '{m} मिनट',
@@ -1266,17 +1271,33 @@ async function findLyrics(it) {
   const score = x => (x.syncedLyrics ? 2 : 0) - (it.duration && x.duration ? Math.abs(x.duration - it.duration) / 15 : 0);
   return list.sort((a, b) => score(b) - score(a))[0] || null;
 }
+// Genius: finds the song through your server (the Genius token stays there), then shows Genius's own lyrics box.
+async function findGenius(it) {
+  const title = cleanTitle(shown(it).title || it.title), artist = it.kind === 'yt' ? realArtist(shown(it).artist) : (shown(it).artist || '').split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim();
+  if (title.length < 2) return null;
+  const hits = await viaServer('/genius?q=' + encodeURIComponent(`${title} ${artist}`.trim()));
+  const ok = hits.filter(h => /^\d{1,12}$/.test(String(h.id)) && sameSong(title, String(h.title || '')));
+  const a = artist.toLowerCase();
+  return ok.find(h => a && String(h.artist || '').toLowerCase().includes(a.split(' ')[0])) || ok[0] || null;
+}
+async function useGenius(it) {
+  lyr.state = 'loading'; renderLyrics();
+  let g = null; try { g = await findGenius(it); } catch {}
+  if (lyr.id !== it.id) return;
+  if (g) { lyr.gid = String(g.id); lyr.state = 'genius'; } else { lyr.state = lyr.back || 'none'; if (lyr.back === 'synced' || lyr.back === 'plain') msg(t('noGenius')); }
+  if (sheetMode === 'lyrics') renderLyrics();
+}
 async function loadLyrics(it) {
-  lyr.id = it.id; lyr.cur = -1; lyr.lines = []; lyr.plain = '';
+  lyr.id = it.id; lyr.cur = -1; lyr.lines = []; lyr.plain = ''; lyr.gid = ''; lyr.back = '';
   if (it.kind === 'radio') { lyr.state = 'radio'; return renderLyrics(); }
   lyr.state = 'loading'; renderLyrics();
   try {
     const j = await findLyrics(it);
     if (lyr.id !== it.id) return;
-    if (!j) lyr.state = 'none';
+    if (!j) { lyr.back = 'none'; return useGenius(it); }
     else if (j.syncedLyrics) { lyr.lines = parseLrc(j.syncedLyrics); lyr.state = lyr.lines.length ? 'synced' : 'none'; }
     else { lyr.plain = j.plainLyrics; lyr.state = 'plain'; }
-  } catch (e) { if (lyr.id === it.id) lyr.state = e.code === 'busy' ? 'busy' : 'error'; }
+  } catch (e) { if (lyr.id !== it.id) return; lyr.back = e.code === 'busy' ? 'busy' : 'error'; return useGenius(it); }
   if (sheetMode === 'lyrics') renderLyrics();
 }
 function renderLyrics() {
@@ -1292,9 +1313,22 @@ function renderLyrics() {
   if (lyr.state === 'none') return say(t('noLyrics'));
   if (lyr.state === 'error') return say(t('lyrErr'));
   if (lyr.state === 'busy') { lyr.id = null; return say(t('lyrBusy')); }
+  const gBtn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'gbtn'; b.textContent = label; b.onclick = fn; return b; };
+  if (lyr.state === 'genius') {
+    body.className = 'gen';
+    // Genius's own embed, in a locked frame: its script can show the lyrics but can't touch the app.
+    const f = document.createElement('iframe');
+    f.title = t('lyrics'); f.sandbox = 'allow-scripts allow-popups allow-popups-to-escape-sandbox'; f.referrerPolicy = 'no-referrer';
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{margin:0;padding:14px 16px;font:15px/1.6 system-ui,sans-serif;color:#14121F;background:#fff}</style>` +
+      `<div id="rg_embed_link_${lyr.gid}" class="rg_embed_link" data-song-id="${lyr.gid}"></div><script crossorigin src="https://genius.com/songs/${lyr.gid}/embed.js"><\/script>`;
+    body.append(f);
+    if (lyr.lines.length || lyr.plain) body.append(gBtn(t('backSynced'), () => { lyr.state = lyr.lines.length ? 'synced' : 'plain'; renderLyrics(); }));
+    return;
+  }
   if (lyr.state === 'plain') {
     lyr.plain.split('\n').forEach(s => { const p = document.createElement('p'); p.className = 'ln'; p.textContent = s || ' '; body.append(p); });
     const n = document.createElement('p'); n.className = 'src'; n.textContent = t('lyrPlain'); body.append(n);
+    body.append(gBtn(t('onGenius'), () => { lyr.back = 'plain'; useGenius(it); }));
     return;
   }
   lyr.lines.forEach(l => {
@@ -1303,6 +1337,7 @@ function renderLyrics() {
     body.append(b);
   });
   const n = document.createElement('p'); n.className = 'src'; n.textContent = t('lyrSrc'); body.append(n);
+  body.append(gBtn(t('onGenius'), () => { lyr.back = 'synced'; useGenius(it); }));
   lyr.cur = -1; syncLyrics(true);
 }
 function syncLyrics(jump) {
