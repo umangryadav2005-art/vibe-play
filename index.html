@@ -285,7 +285,7 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
       <label style="margin-top:12px"><span data-i18n="audKey">Audius API key</span><input id="key" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="audKeyPh" placeholder="Only if Audius songs stop loading"></label>
       <p style="margin-top:10px" data-i18n="keysNote">YouTube works without a key. Add your own only if searches stop because the shared daily limit ran out. Keys stay in this browser.</p>
     </div>
-    <p class="credit">MIT licensed · YouTube · Audius · Jamendo · Internet Archive · Openverse · Mixcloud · Deezer previews · Radio Browser · LRCLIB</p>
+    <p class="credit">MIT licensed · YouTube · Audius · Jamendo · Internet Archive · Openverse · Mixcloud · Radio Browser · LRCLIB</p>
   </section>
 
   <form id="search"><input id="q" type="search" aria-label="Search" enterkeyhint="search" autocomplete="off"><button type="button" id="mic" hidden></button></form>
@@ -359,7 +359,7 @@ const T = {
     songsN: '{n} songs', song1: '1 song', listEmpty: 'This playlist is empty. Use ⋯ on any song to add it.',
     playAll: 'Play all', shuffle: 'Shuffle', rename: 'Rename', del: 'Delete', delSure: 'Tap again to delete', deleted: 'Deleted “{name}”',
     playNext: 'Play next', addQueue: 'Add to queue', addList: 'Add to playlist…', newPlaylist: 'New playlist', removeList: 'Remove from this playlist',
-    like: 'Like', unlike: 'Unlike', share: 'Share', openYT: 'Open on YouTube', openAud: 'Open on Audius', openSite: 'Station website', openJam: 'Open on Jamendo', openIA: 'Open on Internet Archive', openOV: 'Open the original page', openMC: 'Open on Mixcloud', openDZ: 'Full song on Deezer', preview30: '30-sec preview', mix: 'Mix', djMixes: 'DJ mixes', more: 'More options',
+    like: 'Like', unlike: 'Unlike', share: 'Share', openYT: 'Open on YouTube', openAud: 'Open on Audius', openSite: 'Station website', openJam: 'Open on Jamendo', openIA: 'Open on Internet Archive', openOV: 'Open the original page', openMC: 'Open on Mixcloud', mix: 'Mix', djMixes: 'DJ mixes', more: 'More options',
     listName: 'Playlist name', create: 'Create', save: 'Save', renameList: 'Rename playlist',
     added: 'Added to “{name}”', already: 'Already in “{name}”', removed: 'Removed from “{name}”', playingNext: 'Playing next', addedQueue: 'Added to queue',
     nothingPlaying: 'Nothing playing', pick: 'Pick something to play', live: 'Live', play: 'Play', pause: 'Pause', prev: 'Previous', next: 'Next',
@@ -408,7 +408,7 @@ const T = {
     songsN: '{n} गाने', song1: '1 गाना', listEmpty: 'यह प्लेलिस्ट खाली है। किसी भी गाने पर ⋯ से इसमें जोड़ें।',
     playAll: 'सब चलाएँ', shuffle: 'शफ़ल', rename: 'नाम बदलें', del: 'हटाएँ', delSure: 'हटाने के लिए फिर से दबाएँ', deleted: '“{name}” हटाई गई',
     playNext: 'इसके बाद चलाएँ', addQueue: 'कतार में जोड़ें', addList: 'प्लेलिस्ट में जोड़ें…', newPlaylist: 'नई प्लेलिस्ट', removeList: 'इस प्लेलिस्ट से हटाएँ',
-    like: 'पसंद करें', unlike: 'पसंद हटाएँ', share: 'शेयर करें', openYT: 'YouTube पर खोलें', openAud: 'Audius पर खोलें', openSite: 'स्टेशन की वेबसाइट', openJam: 'Jamendo पर खोलें', openIA: 'Internet Archive पर खोलें', openOV: 'मूल पेज खोलें', openMC: 'Mixcloud पर खोलें', openDZ: 'Deezer पर पूरा गाना', preview30: '30 सेकंड झलक', mix: 'मिक्स', djMixes: 'DJ मिक्स', more: 'और विकल्प',
+    like: 'पसंद करें', unlike: 'पसंद हटाएँ', share: 'शेयर करें', openYT: 'YouTube पर खोलें', openAud: 'Audius पर खोलें', openSite: 'स्टेशन की वेबसाइट', openJam: 'Jamendo पर खोलें', openIA: 'Internet Archive पर खोलें', openOV: 'मूल पेज खोलें', openMC: 'Mixcloud पर खोलें', mix: 'मिक्स', djMixes: 'DJ मिक्स', more: 'और विकल्प',
     listName: 'प्लेलिस्ट का नाम', create: 'बनाएँ', save: 'सेव करें', renameList: 'प्लेलिस्ट का नाम बदलें',
     added: '“{name}” में जोड़ा गया', already: 'पहले से “{name}” में है', removed: '“{name}” से हटाया गया', playingNext: 'इसके बाद बजेगा', addedQueue: 'कतार में जोड़ा गया',
     nothingPlaying: 'कुछ नहीं चल रहा', pick: 'चलाने के लिए कुछ चुनें', live: 'लाइव', play: 'चलाएँ', pause: 'रोकें', prev: 'पिछला', next: 'अगला',
@@ -553,7 +553,6 @@ function shown(it) {
     if (title.length < 2) title = String(it.title || '');
     title = calmCaps(title, 3); artist = calmCaps(artist, 2);
   }
-  if (it.kind === 'dz') artist = [t('preview30'), artist].filter(Boolean).join(' · ');
   if (it.kind === 'mc') artist = [t('mix'), artist].filter(Boolean).join(' · ');
   const out = { title, artist };
   if (shownCache.size > 2000) shownCache.clear();
@@ -664,9 +663,6 @@ const mcShows = async (q, limit = 6) => {
   return cleanList((j.data || []).map(x => ({
     kind: 'mc', key: x.key, title: x.name, artist: x.user?.name, art: x.pictures?.['640wx640h'] || x.pictures?.extra_large || x.pictures?.large, duration: x.audio_length, link: x.url })));
 };
-// Deezer: 30-second previews only, through the server (Deezer doesn't answer browsers directly).
-const dzSongs = q => viaServer('/deezer?q=' + encodeURIComponent(q)).then(a => cleanList(a.slice(0, 6).map(x => ({
-  kind: 'dz', did: String(x.id), title: x.title, artist: x.artist, art: x.image, duration: 30, src: x.audio, link: x.link }))));
 const iaSongs = q => viaServer('/ia?q=' + encodeURIComponent(q)).then(a => cleanList(a.map(x => ({
   kind: 'ia', title: tidyTitle(x.title), artist: x.artist, art: x.image, duration: x.duration, src: x.audio, link: x.link }))));
 
@@ -711,11 +707,11 @@ async function gather(yt, others, rad) {
 // Slow sources don't hold up the list: anything not back within 4 seconds is skipped this time (the server still caches it for next time).
 const soon = (p, ms = 4000) => Promise.race([p, new Promise(r => setTimeout(() => r([]), ms))]);
 const musicChart = region => gather(ytChart(region), [audSongs('/tracks/trending', { limit: '20' }), soon(jamSongs({ popular: 1 }))]);
-// A typed search also asks Mixcloud (mixes) and Deezer (previews); browsing and Keep playing stick to full songs.
+// A typed search also asks Mixcloud for mixes; browsing and Keep playing stick to songs.
 const musicFind = (q, genre, withRadio, typed) => gather(
   ytSearch(q),
   [genre ? audSongs('/tracks/trending', { genre, limit: '20' }) : audSongs('/tracks/search', { query: q, limit: '20' }), soon(jamSongs({ search: q })), soon(iaSongs(q)), soon(ovSongs(q)),
-   ...(typed ? [soon(mcShows(q)), soon(dzSongs(q))] : [])],
+   ...(typed ? [soon(mcShows(q))] : [])],
   withRadio ? radio({ name: q, limit: '6' }).then(x => x.filter(playable).slice(0, 5).map(station)) : null);
 function errText(e, where = tab) {
   if (where === 'music') return t(({
@@ -754,8 +750,6 @@ function clean(x) {
     return { ...base, kind: 'ov', id: 'o:' + s(x.uid), uid: s(x.uid), src: long(x.src), link: safeUrl(s(x.link)) };
   if (x.kind === 'mc' && /^\/[^/?#\s]{1,120}\/[^/?#\s]{1,200}\/$/.test(s(x.key)))
     return { ...base, kind: 'mc', id: 'm:' + s(x.key), key: s(x.key), link: /^https:\/\/(www\.)?mixcloud\.com\//.test(s(x.link)) ? s(x.link) : '' };
-  if (x.kind === 'dz' && /^\d{1,15}$/.test(s(x.did)) && /^https:\/\/cdn[a-z]?-preview(-[\w]+)?\.dzcdn\.net\//.test(long(x.src)))
-    return { ...base, kind: 'dz', id: 'd:' + s(x.did), did: s(x.did), src: long(x.src), duration: 30, link: /^https:\/\/(www\.)?deezer\.com\//.test(s(x.link)) ? s(x.link) : '' };
   if (x.kind === 'radio' && safeUrl(s(x.src))) {
     const uuid = /^[\w-]{1,60}$/.test(x.uuid || '') ? x.uuid : '';
     return { ...base, kind: 'radio', id: 'r:' + (uuid || s(x.src)), uuid, src: s(x.src), link: safeUrl(s(x.link)), duration: 0 };
@@ -1073,7 +1067,7 @@ function songMenu(anchor, it, opts = {}) {
     const p = opts.playlist && findList(opts.playlist);
     if (p) menuItem(m, t('removeList'), () => { closeMenu(); removeFromPlaylist(p, it); });
     menuItem(m, t('share'), () => { closeMenu(); shareItem(it); });
-    if (safeUrl(it.link)) menuItem(m, t({ yt: 'openYT', song: 'openAud', radio: 'openSite', jam: 'openJam', ia: 'openIA', ov: 'openOV', mc: 'openMC', dz: 'openDZ' }[it.kind]), () => { closeMenu(); window.open(it.link, '_blank', 'noopener'); });
+    if (safeUrl(it.link)) menuItem(m, t({ yt: 'openYT', song: 'openAud', radio: 'openSite', jam: 'openJam', ia: 'openIA', ov: 'openOV', mc: 'openMC' }[it.kind]), () => { closeMenu(); window.open(it.link, '_blank', 'noopener'); });
   });
 }
 function askName(anchor, heading, value, done) {
