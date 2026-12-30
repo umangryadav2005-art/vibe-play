@@ -552,8 +552,13 @@ function shown(it) {
       const who = m[1].toLowerCase(), first = who.split(/\s*(?:,|&|\bx\b|\bft\.?|\bfeat\.?|\bwith\b)\s*/)[0];
       if (lowA && (who.includes(lowA) || lowA.includes(first))) {           // "Artist - Song" on the artist's own channel
         title = m[2]; artist = m[1].replace(/\s+(x|&)\s+/gi, ', ').trim();
-      } else if (realArtist(artist) === '') title = m[1];                    // label channels in India use "Song - Movie"
+      } else if (realArtist(artist) === '') {
+        // label channels: "Song - Movie" in India, but "Artist - 'Song' ft. X" when the song is quoted or has a feature
+        if (/^['"‘“]|\b(ft|feat)\.?\s/i.test(m[2])) { title = m[2].replace(/\s+\b(ft|feat)\.?\s.*$/i, '').replace(/^['"‘“]|['"’”]$/g, ''); artist = m[1].trim(); }
+        else title = m[1];
+      }
     }
+    if (artist && title.length > artist.length + 2 && title.toLowerCase().endsWith(' ' + artist.toLowerCase())) title = title.slice(0, -artist.length);
     title = title.replace(/\s+((latest|new|superhit|hit)\s+)*((folk|haryanvi|punjabi|bhojpuri|hindi|rajasthani|gujarati|marathi|telugu|tamil|dj)\s+)*(songs?|gaana|geet)?\s*(\b(19|20)\d\d\b)?\s*$/i, ' ');
     title = title.replace(/\s{2,}/g, ' ').replace(/^[\s\-–—|:,.]+|[\s\-–—|:,.]+$/g, '').trim();
     if (title.length < 2) title = String(it.title || '');
@@ -1252,9 +1257,28 @@ function parseLrc(text) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+// The song name and singer used to look up lyrics: the same cleaned names the app shows, so "Seedhe Maut - RED" looks for "RED".
+function lyricKey(it) {
+  const nm = it.kind === 'yt' ? shown(it) : { title: it.title, artist: it.artist };
+  const title = cleanTitle(nm.title || it.title);
+  const who = it.kind === 'yt' ? (realArtist(nm.artist) || realArtist(it.artist)) : (nm.artist || '');
+  return { title, artist: String(who).split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim() };
+}
+// "A - B" titles can mean "Song - Movie" or "Artist - Song", so lookups try both when the first reading finds nothing.
+function lyricKeys(it) {
+  const out = [lyricKey(it)];
+  if (it.kind === 'yt') {
+    const m = String(it.title || '').split(/\s*[|｜।]\s*/)[0].match(/^(.+?)\s+[-–—]\s+(.+)$/);
+    if (m) out.push({ title: cleanTitle(m[2].replace(/\s+\b(ft|feat)\.?\s.*$/i, '')), artist: m[1].split(/,|&| x /i)[0].trim() }, { title: cleanTitle(m[1]), artist: '' });
+  }
+  const seen = new Set();
+  return out.filter(k => k.title.length >= 2 && !seen.has(k.title.toLowerCase() + '|' + k.artist.toLowerCase()) && seen.add(k.title.toLowerCase() + '|' + k.artist.toLowerCase()));
+}
 async function findLyrics(it) {
-  const title = cleanTitle(it.title);
-  const artist = it.kind === 'yt' ? realArtist(it.artist) : (it.artist || '').split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim();
+  for (const k of lyricKeys(it)) { const j = await findLyricsFor(it, k); if (j) return j; }
+  return null;
+}
+async function findLyricsFor(it, { title, artist }) {
   if (title.length < 2) return null;
   let j = null;
   if (artist) {
@@ -1274,12 +1298,29 @@ async function findLyrics(it) {
 }
 // Genius: finds the song through your server (the Genius token stays there), then shows Genius's own lyrics box.
 async function findGenius(it) {
-  const title = cleanTitle(it.kind === 'yt' ? it.title : shown(it).title), artist = it.kind === 'yt' ? realArtist(it.artist) : (it.artist || '').split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim();
+  for (const k of lyricKeys(it)) { const g = await findGeniusFor(k); if (g) return g; }
+  return null;
+}
+async function findGeniusFor({ title, artist }) {
   if (title.length < 2) return null;
   const hits = await viaServer('/genius?q=' + encodeURIComponent(`${title} ${artist}`.trim()));
-  const ok = hits.filter(h => /^\d{1,12}$/.test(String(h.id)) && sameSong(title, String(h.title || '')));
-  const a = artist.toLowerCase();
-  return ok.find(h => a && String(h.artist || '').toLowerCase().includes(a.split(' ')[0])) || ok[0] || null;
+  const norm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const T = norm(title), A = norm(artist);
+  const score = h => {
+    let ht = norm(h.title), ha = norm(h.artist), roman = false;
+    if (!/^\d{1,12}$/.test(String(h.id))) return -9;
+    if (/genius .*translations?/.test(ha)) return -9;                      // meanings in another language, not the lyrics
+    if (/genius romanizations?/.test(ha)) {                               // Hindi and Punjabi lyrics in English letters: "Singer - Song (Romanized)"
+      const r = String(h.title || '').replace(/\s*\(romanized\)\s*$/i, '').match(/^(.+?)\s+[-–—]\s+(.+)$/);
+      if (!r) return -9; ht = norm(r[2]); ha = norm(r[1]); roman = true;
+    }
+    let n = ht === T ? 3 : sameSong(T, ht) && (ht.startsWith(T) || T.startsWith(ht)) ? 1 : -9;
+    if (A) n += ha && (ha.includes(A) || A.includes(ha)) ? 2 : -2;      // a known singer has to match
+    if (roman) n -= 0.5;                                                  // the original page first, if Genius has both
+    return n;
+  };
+  const best = hits.map(h => [score(h), h]).filter(([n]) => n >= 2.5).sort((a, b) => b[0] - a[0])[0];
+  return best ? best[1] : null;
 }
 async function useGenius(it) {
   lyr.state = 'loading'; renderLyrics();
