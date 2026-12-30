@@ -579,6 +579,11 @@ const LABEL = /(music|records|recordz|hits|vevo|official|films|entertainment|stu
 const realArtist = a => a && !LABEL.test(a) ? a.split(/,|&| x |\bfeat\b|\bft\b/i)[0].trim() : '';
 
 /* ================= YouTube ================= */
+// Every lookup gives up after a while, so one service that hangs can't freeze the app.
+function fetchWithin(url, opts = {}, ms = 8000) {
+  const c = new AbortController(), timer = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(timer));
+}
 async function ytApi(path, params) {
   const key = store.get('tunebox-ytkey', '');
   const base = key ? YTA : YT_PROXY;
@@ -586,7 +591,7 @@ async function ytApi(path, params) {
   const u = new URL(base + path);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   if (key) u.searchParams.set('key', key);
-  let r; try { r = await fetch(u); } catch { throw err('network'); }
+  let r; try { r = await fetchWithin(u, {}, 10000); } catch { throw err('network'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw err(j.error?.errors?.[0]?.reason || 'http');
   return j;
@@ -624,7 +629,7 @@ async function audius(path, params = {}) {
   u.searchParams.set('app_name', APP);
   for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v);
   const key = store.get('tunebox-key', '');
-  const r = await fetch(u, key ? { headers: { 'x-api-key': key } } : {});
+  let r; try { r = await fetchWithin(u, key ? { headers: { 'x-api-key': key } } : {}, 6000); } catch { throw err('audius'); }
   if (!r.ok) throw err('audius');
   return (await r.json()).data || [];
 }
@@ -638,7 +643,7 @@ const audSongs = (path, params) => audius(path, params).then(x => x.map(song));
 
 /* ================= Jamendo & Internet Archive (through your Cloudflare server) ================= */
 async function viaServer(path) {
-  let r; try { r = await fetch(YT_PROXY + path); } catch { throw err('network'); }
+  let r; try { r = await fetchWithin(YT_PROXY + path, {}, 8000); } catch { throw err('network'); }
   if (r.status === 501) return [];                     // source not switched on yet
   if (!r.ok) throw err('source');
   return (await r.json().catch(() => ({}))).items || [];
@@ -649,7 +654,7 @@ const jamSongs = params => viaServer('/jamendo?' + new URLSearchParams(params)).
 const ovSongs = async q => {
   const u = new URL('https://api.openverse.org/v1/audio/');
   Object.entries({ q: q.slice(0, 80), category: 'music', source: 'jamendo,wikimedia_audio', mature: 'false', page_size: '20' }).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u); if (!r.ok) throw err('openverse');
+  const r = await fetchWithin(u, {}, 6000); if (!r.ok) throw err('openverse');
   const j = await r.json();
   return cleanList((j.results || []).filter(x => x.duration >= 30000 && x.duration <= 900000).map(x => ({
     kind: 'ov', uid: x.id, title: x.title, artist: x.creator, art: x.thumbnail, duration: Math.round(x.duration / 1000), src: x.url, link: x.foreign_landing_url })));
@@ -658,7 +663,7 @@ const ovSongs = async q => {
 const mcShows = async (q, limit = 6) => {
   const u = new URL('https://api.mixcloud.com/search/');
   Object.entries({ q: q.slice(0, 80), type: 'cloudcast', limit: String(limit) }).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u); if (!r.ok) throw err('mixcloud');
+  const r = await fetchWithin(u, {}, 6000); if (!r.ok) throw err('mixcloud');
   const j = await r.json();
   return cleanList((j.data || []).map(x => ({
     kind: 'mc', key: x.key, title: x.name, artist: x.user?.name, art: x.pictures?.['640wx640h'] || x.pictures?.extra_large || x.pictures?.large, duration: x.audio_length, link: x.url })));
@@ -669,7 +674,7 @@ const iaSongs = q => viaServer('/ia?q=' + encodeURIComponent(q)).then(a => clean
 /* ================= Radio Browser ================= */
 async function radio(params) {
   const q = new URLSearchParams({ hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '80', ...params });
-  for (const host of RB) { try { const r = await fetch(`${host}/json/stations/search?${q}`); if (r.ok) return await r.json(); } catch {} }
+  for (const host of RB) { try { const r = await fetchWithin(`${host}/json/stations/search?${q}`, {}, 6000); if (r.ok) return await r.json(); } catch {} }
   throw err('radio');
 }
 const playable = s => { const u = s.url_resolved || ''; return !s.hls && (u.startsWith('https:') || (location.protocol !== 'https:' && u.startsWith('http:'))); };
@@ -695,7 +700,8 @@ function roundRobin(lists) {               // one from each source in turn
   return out;
 }
 async function gather(yt, others, rad) {
-  const [y, r, ...o] = await Promise.allSettled([yt, rad || Promise.resolve([]), ...others]);
+  const cap = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(err('slow')), 6500))]);
+  const [y, r, ...o] = await Promise.allSettled([yt, cap(rad || Promise.resolve([])), ...others.map(cap)]);
   const ok = x => x.status === 'fulfilled' ? x.value : [];
   const seen = new Set();
   const items = [...mix(ok(y), roundRobin(o.map(ok))), ...ok(r)].filter(x => x && !seen.has(x.id) && seen.add(x.id));
