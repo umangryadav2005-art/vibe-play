@@ -1113,7 +1113,7 @@ function addToQueue(it) {
   queue.push(it); msg(t('addedQueue')); refreshSheet();
 }
 let extending = false;
-async function keepPlaying() {
+async function keepPlaying(audioOnly) {
   const seed = queue[idx];
   if (!autoplay || extending || !seed || seed.kind === 'radio') return false;
   extending = true;
@@ -1122,7 +1122,7 @@ async function keepPlaying() {
     const seen = new Set([...queue, ...recent.slice(0, 15)].map(x => x.id));
     let found = seed.kind === 'jam' ? await jamSongs({ similar: seed.jid }).catch(() => []) : [];
     if (q) found = [...found, ...await musicFind(q, '', false).catch(() => [])];
-    const more = found.filter(x => !seen.has(x.id) && (!searched || fitsKind(x)) && seen.add(x.id)).slice(0, 10);
+    const more = found.filter(x => !seen.has(x.id) && (!searched || fitsKind(x)) && (!audioOnly || playsHidden(x)) && seen.add(x.id)).slice(0, 10);
     if (!more.length) return false;
     queue.push(...more); msg(t('autoplayAdded')); refreshSheet();
     return true;
@@ -1370,21 +1370,37 @@ function togglePlay() {
   if (pending !== null) { const at = pending; pending = null; remember(queue[idx]); P.start(queue[idx], at); return; }
   P.paused() ? P.resume() : P.pause();
 }
-const setPlaying = p => { $('play').innerHTML = icon(p ? 'pause' : 'play'); $('play').setAttribute('aria-label', p ? t('pause') : t('play')); document.body.classList.toggle('playing', p); };
+const setPlaying = p => { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = p ? 'playing' : 'paused'; $('play').innerHTML = icon(p ? 'pause' : 'play'); $('play').setAttribute('aria-label', p ? t('pause') : t('play')); document.body.classList.toggle('playing', p); };
 function ended() {
   if (sleep.end) { setSleep(null); setPlaying(false); msg(t('sleepEnded')); return; }
   if (repeat === 2) { P.seek(0); P.resume(); } else next(true);
 }
+// YouTube's player only plays while it can be seen, so with the screen off or another app in front
+// the app moves on to the next song that is plain audio (Audius, Jamendo, Internet Archive, radio).
+const playsHidden = it => it && it.kind !== 'yt';
 async function next(auto) {
   if (!queue.length) return;
+  const away = document.visibilityState === 'hidden';
   let n;
-  if (shuffle && queue.length > 1) { do { n = Math.floor(Math.random() * queue.length); } while (n === idx); }
-  else n = idx + 1;
+  if (shuffle && queue.length > 1) {
+    const pool = queue.map((x, i) => i).filter(i => i !== idx && (!away || playsHidden(queue[i])));
+    if (pool.length) { load(pool[Math.floor(Math.random() * pool.length)]); return; }
+    n = queue.length;
+  } else {
+    n = idx + 1;
+    if (away) while (n < queue.length && !playsHidden(queue[n])) n++;
+  }
   if (n >= queue.length) {
-    if (repeat === 1) n = 0;
-    else if (await keepPlaying()) n = idx + 1;
-    else if (!auto) n = 0;
-    else { setPlaying(false); return; }
+    const firstOk = away ? queue.findIndex(playsHidden) : 0;
+    if (repeat === 1 && firstOk >= 0) n = firstOk;
+    else {
+      const from = queue.length;
+      if (await keepPlaying(away)) { n = from; if (away) while (n < queue.length && !playsHidden(queue[n])) n++; }
+      if (n >= queue.length) {
+        if (!auto && firstOk >= 0) n = firstOk;
+        else { setPlaying(false); return; }
+      }
+    }
   }
   load(n);
 }
@@ -1669,7 +1685,24 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('pause', () => P.pause());
   navigator.mediaSession.setActionHandler('nexttrack', () => next(false));
   navigator.mediaSession.setActionHandler('previoustrack', prev);
+  // seek bar and ±10 s buttons on the lock screen and in the notification
+  const canSeek = () => pending === null && queue[idx]?.kind !== 'radio' && isFinite(P.dur());
+  const safe = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+  safe('seekto', d => { if (canSeek()) { P.seek(d.seekTime); posState(); } });
+  safe('seekbackward', d => { if (canSeek()) { P.seek(Math.max(0, P.time() - (d.seekOffset || 10))); posState(); } });
+  safe('seekforward', d => { if (canSeek()) { P.seek(Math.min(P.dur() - 1, P.time() + (d.seekOffset || 10))); posState(); } });
 }
+let lastPos = 0;
+function posState() {
+  if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+  try {
+    const d = P.dur();
+    if (queue[idx]?.kind === 'radio' || !isFinite(d) || d <= 0) { navigator.mediaSession.setPositionState(); return; }
+    navigator.mediaSession.setPositionState({ duration: d, position: Math.min(Math.max(0, P.time()), d), playbackRate: 1 });
+  } catch {}
+}
+audio.addEventListener('timeupdate', () => { const n = Date.now(); if (n - lastPos > 4000) { lastPos = n; posState(); } });
+['loadedmetadata', 'seeked', 'play', 'pause'].forEach(e => audio.addEventListener(e, posState));
 new ResizeObserver(() => document.documentElement.style.setProperty('--ph', $('player').offsetHeight + 'px')).observe($('player'));
 
 /* ================= Start ================= */
