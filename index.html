@@ -550,7 +550,8 @@ function shown(it) {
     const m = title.match(/^(.+?)\s+[-–—]\s+(.+)$/);
     if (m) {
       const who = m[1].toLowerCase(), first = who.split(/\s*(?:,|&|\bx\b|\bft\.?|\bfeat\.?|\bwith\b)\s*/)[0];
-      if (lowA && (who.includes(lowA) || lowA.includes(first))) {           // "Artist - Song" on the artist's own channel
+      const squash = x => x.replace(/[\s.]/g, '');
+      if (lowA && (who.includes(lowA) || lowA.includes(first) || squash(who).includes(squash(lowA)) || squash(lowA).includes(squash(first)))) {           // "Artist - Song" on the artist's own channel
         title = m[2]; artist = m[1].replace(/\s+(x|&)\s+/gi, ', ').trim();
       } else if (realArtist(artist) === '') {
         // label channels: "Song - Movie" in India, but "Artist - 'Song' ft. X" when the song is quoted or has a feature
@@ -1257,6 +1258,14 @@ function parseLrc(text) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+// Lyrics only count when the song name really matches, and the singer too when we know who it is.
+const normName = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function nameScore(title, artist, gotTitle, gotArtist) {
+  const T = normName(title), A = normName(artist), ht = normName(gotTitle), ha = normName(gotArtist);
+  let n = ht === T ? 3 : (ht.startsWith(T + ' ') || T.startsWith(ht + ' ')) && Math.abs(ht.length - T.length) <= 14 ? 1 : -9;
+  if (A) n += ha && (ha.includes(A) || A.includes(ha) || ha.replace(/ /g, '').includes(A.replace(/ /g, ''))) ? 2 : -2;
+  return n;
+}
 // The song name and singer used to look up lyrics: the same cleaned names the app shows, so "Seedhe Maut - RED" looks for "RED".
 function lyricKey(it) {
   const nm = it.kind === 'yt' ? shown(it) : { title: it.title, artist: it.artist };
@@ -1285,14 +1294,14 @@ async function findLyricsFor(it, { title, artist }) {
     const get = new URL(LRC + '/get'); get.searchParams.set('track_name', title); get.searchParams.set('artist_name', artist);
     if (it.duration) get.searchParams.set('duration', Math.round(it.duration));
     try { const r = await fetch(get); if (r.status === 429) throw err('busy'); if (r.ok) j = await r.json(); } catch (e) { if (e.code === 'busy') throw e; }
-    if (j && (j.syncedLyrics || j.plainLyrics)) return j;
+    if (j && (j.syncedLyrics || j.plainLyrics) && nameScore(title, artist, j.trackName, j.artistName) >= 3) return j;
   }
   const s = new URL(LRC + '/search'); s.searchParams.set('q', `${title} ${artist}`.trim());
   const r = await fetch(s);
   if (r.status === 429) throw err('busy');
   if (!r.ok) throw err('lyrics');
   const close = x => !it.duration || !x.duration || Math.abs(x.duration - it.duration) <= 20;
-  const list = (await r.json()).filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && sameSong(title, x.trackName || '') && close(x));
+  const list = (await r.json()).filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics) && close(x) && nameScore(title, artist, x.trackName, x.artistName) >= (artist ? 3 : 2.5));
   const score = x => (x.syncedLyrics ? 2 : 0) - (it.duration && x.duration ? Math.abs(x.duration - it.duration) / 15 : 0);
   return list.sort((a, b) => score(b) - score(a))[0] || null;
 }
@@ -1304,18 +1313,15 @@ async function findGenius(it) {
 async function findGeniusFor({ title, artist }) {
   if (title.length < 2) return null;
   const hits = await viaServer('/genius?q=' + encodeURIComponent(`${title} ${artist}`.trim()));
-  const norm = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  const T = norm(title), A = norm(artist);
   const score = h => {
-    let ht = norm(h.title), ha = norm(h.artist), roman = false;
+    let ht = h.title, ha = h.artist, roman = false;
     if (!/^\d{1,12}$/.test(String(h.id))) return -9;
-    if (/genius .*translations?/.test(ha)) return -9;                      // meanings in another language, not the lyrics
-    if (/genius romanizations?/.test(ha)) {                               // Hindi and Punjabi lyrics in English letters: "Singer - Song (Romanized)"
+    if (/genius .*translations?/i.test(ha)) return -9;                      // meanings in another language, not the lyrics
+    if (/genius romanizations?/i.test(ha)) {                               // Hindi and Punjabi lyrics in English letters: "Singer - Song (Romanized)"
       const r = String(h.title || '').replace(/\s*\(romanized\)\s*$/i, '').match(/^(.+?)\s+[-–—]\s+(.+)$/);
-      if (!r) return -9; ht = norm(r[2]); ha = norm(r[1]); roman = true;
+      if (!r) return -9; ht = r[2]; ha = r[1]; roman = true;
     }
-    let n = ht === T ? 3 : sameSong(T, ht) && (ht.startsWith(T) || T.startsWith(ht)) ? 1 : -9;
-    if (A) n += ha && (ha.includes(A) || A.includes(ha)) ? 2 : -2;      // a known singer has to match
+    let n = nameScore(title, artist, ht, ha);
     if (roman) n -= 0.5;                                                  // the original page first, if Genius has both
     return n;
   };
