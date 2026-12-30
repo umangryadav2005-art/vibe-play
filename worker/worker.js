@@ -19,7 +19,7 @@ const ROUTES = {
   '/videos': ['part', 'chart', 'videoCategoryId', 'regionCode', 'maxResults', 'id']
 };
 // Fresh (uncached) requests one visitor may make per hour. A search costs 100 of the 10,000 daily quota units.
-const LIMITS = { '/search': 25, '/videos': 200, 'sync-read': 120, 'sync-write': 120, jamendo: 60, ia: 60 };
+const LIMITS = { '/search': 25, '/videos': 200, 'sync-read': 120, 'sync-write': 120, jamendo: 60, ia: 60, genius: 60 };
 const MAX_LIBRARY = 400 * 1024;
 
 export default {
@@ -37,6 +37,7 @@ export default {
 
     if (request.method !== 'GET') return json(apiError('badRequest', 'Method not allowed'), 405, cors);
     if (path === '/jamendo') return cached(ctx, ip, cors, 'jamendo', url, ['search', 'popular', 'similar'], 12 * HOUR, p => jamendo(env, { searchParams: p }));
+    if (path === '/genius') return cached(ctx, ip, cors, 'genius', url, ['q'], 7 * 24 * HOUR, p => genius(env, { searchParams: p }));
     if (path === '/ia') return cached(ctx, ip, cors, 'ia', url, ['q'], 24 * HOUR, p => archive({ searchParams: p }));
     if (!env.YT_KEY) return json(apiError('proxyNoKey', 'YT_KEY secret is not set on the Worker'), 500, cors);
     const allowed = ROUTES[path];
@@ -202,3 +203,6 @@ function corsHeaders(origin, env) {
 const apiError = (reason, message) => ({ error: { message, errors: [{ reason }] } });
 const json = (obj, status, headers) =>
   new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', ...headers } });
+
+// Genius: finds the song so the app can show Genius's own lyrics box. The token is the GENIUS_TOKEN secret.
+async function genius(env, url) { if (!env.GENIUS_TOKEN) throw fail('Genius is not set up on this server', 501); const q = (url.searchParams.get('q') || '').slice(0, 100); if (!q) throw fail('missing query', 400); const r = await fetch('https://api.genius.com/search?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + env.GENIUS_TOKEN, Accept: 'application/json' } }); const j = await r.json().catch(() => ({})); if (!r.ok) throw fail('Genius error', 502); return { items: (j.response?.hits || []).filter(h => h.type === 'song' && h.result?.id).slice(0, 5).map(h => ({ id: h.result.id, title: h.result.title || '', artist: h.result.primary_artist?.name || '', url: h.result.url || '' })) }; }
