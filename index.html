@@ -157,6 +157,7 @@ body.playing .eq i{animation:eq 1.1s ease-in-out infinite}
 #player::before{content:"";position:absolute;inset:-40px;z-index:-1;pointer-events:none;background:var(--art,none) center/cover no-repeat;filter:blur(50px) saturate(1.25);opacity:calc(var(--glow) * 1.1)}
 #ytwrap{display:none;width:min(100%,356px);aspect-ratio:16/9;min-height:200px;margin:14px auto 0;border-radius:6px;overflow:hidden;background:#000}
 #ytwrap.on{display:block}
+#mcwrap{display:none;width:min(100%,600px);height:60px;margin:12px auto 0;border-radius:6px;overflow:hidden}#mcwrap.on{display:block}#mcwrap iframe{width:100%;height:60px;border:0;display:block}
 #ytwrap iframe{width:100%;height:100%;border:0;display:block}
 #seek{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:var(--line);display:block;cursor:pointer;outline:none;margin:0}
 #seek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--text);opacity:0;transition:opacity .15s}
@@ -185,8 +186,8 @@ body.playing .eq i{animation:eq 1.1s ease-in-out infinite}
 /* full-screen now playing */
 body.full{overflow:hidden}
 body.full #player{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);display:grid;grid-template-columns:1fr 1fr 1fr;
-  grid-template-rows:auto minmax(min-content,1fr) auto auto auto auto auto auto;
-  grid-template-areas:"top top top" "media media media" "now now like" "seek seek seek" "time time time" "ctrl ctrl ctrl" "lyr . queue" "msg msg msg";
+  grid-template-rows:auto minmax(min-content,1fr) auto auto auto auto auto auto auto;
+  grid-template-areas:"top top top" "media media media" "mc mc mc" "now now like" "seek seek seek" "time time time" "ctrl ctrl ctrl" "lyr . queue" "msg msg msg";
   padding:calc(10px + env(safe-area-inset-top)) max(1.5rem,calc(50vw - 260px)) calc(22px + env(safe-area-inset-bottom));animation:rise .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{transform:translateY(30px);opacity:.4}}
 body.full #player::before{inset:-80px;filter:blur(90px) saturate(1.15);opacity:calc(var(--glow) * 1.5)}
@@ -198,6 +199,7 @@ body.full #fullTop{grid-area:top;display:grid;grid-template-columns:40px 1fr 40p
 body.full #bigArt{grid-area:media;display:block;align-self:center;justify-self:center;width:min(100%,44vh,440px);aspect-ratio:1;object-fit:cover;border-radius:8px;box-shadow:0 24px 60px -24px rgba(20,14,30,.45);margin:12px 0 28px}
 body.full #ytwrap.on{grid-area:media;align-self:center;justify-self:center;width:min(100%,max(356px,calc((100vh - 400px) * 1.78)));min-height:200px;margin:12px 0 28px;border-radius:8px}
 body.full #ytwrap.on~#bigArt{display:none}
+body.full #mcwrap.on{grid-area:mc;margin:0 0 18px}
 body.full .now{grid-area:now;cursor:default;min-width:0}
 body.full #art{display:none}
 body.full .now .t{font-size:clamp(22px,5vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
@@ -283,7 +285,7 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
       <label style="margin-top:12px"><span data-i18n="audKey">Audius API key</span><input id="key" type="text" autocomplete="off" spellcheck="false" data-i18n-ph="audKeyPh" placeholder="Only if Audius songs stop loading"></label>
       <p style="margin-top:10px" data-i18n="keysNote">YouTube works without a key. Add your own only if searches stop because the shared daily limit ran out. Keys stay in this browser.</p>
     </div>
-    <p class="credit">MIT licensed · YouTube · Audius · Jamendo · Internet Archive · Radio Browser · LRCLIB</p>
+    <p class="credit">MIT licensed · YouTube · Audius · Jamendo · Internet Archive · Openverse · Mixcloud · Deezer previews · Radio Browser · LRCLIB</p>
   </section>
 
   <form id="search"><input id="q" type="search" aria-label="Search" enterkeyhint="search" autocomplete="off"><button type="button" id="mic" hidden></button></form>
@@ -310,6 +312,7 @@ button.ln:hover{color:color-mix(in srgb,var(--text) 65%,transparent)}
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
   <div class="wrap">
     <div id="ytwrap"><div id="yt"></div></div>
+    <div id="mcwrap"></div>
     <img id="bigArt" alt="">
     <div class="bar">
       <div class="now">
@@ -356,7 +359,7 @@ const T = {
     songsN: '{n} songs', song1: '1 song', listEmpty: 'This playlist is empty. Use ⋯ on any song to add it.',
     playAll: 'Play all', shuffle: 'Shuffle', rename: 'Rename', del: 'Delete', delSure: 'Tap again to delete', deleted: 'Deleted “{name}”',
     playNext: 'Play next', addQueue: 'Add to queue', addList: 'Add to playlist…', newPlaylist: 'New playlist', removeList: 'Remove from this playlist',
-    like: 'Like', unlike: 'Unlike', share: 'Share', openYT: 'Open on YouTube', openAud: 'Open on Audius', openSite: 'Station website', openJam: 'Open on Jamendo', openIA: 'Open on Internet Archive', more: 'More options',
+    like: 'Like', unlike: 'Unlike', share: 'Share', openYT: 'Open on YouTube', openAud: 'Open on Audius', openSite: 'Station website', openJam: 'Open on Jamendo', openIA: 'Open on Internet Archive', openOV: 'Open the original page', openMC: 'Open on Mixcloud', openDZ: 'Full song on Deezer', preview30: '30-sec preview', mix: 'Mix', djMixes: 'DJ mixes', more: 'More options',
     listName: 'Playlist name', create: 'Create', save: 'Save', renameList: 'Rename playlist',
     added: 'Added to “{name}”', already: 'Already in “{name}”', removed: 'Removed from “{name}”', playingNext: 'Playing next', addedQueue: 'Added to queue',
     nothingPlaying: 'Nothing playing', pick: 'Pick something to play', live: 'Live', play: 'Play', pause: 'Pause', prev: 'Previous', next: 'Next',
@@ -373,7 +376,7 @@ const T = {
     thisMonth: 'This month', listened: 'listened', topArtists: 'Top artists', topSongs: 'Top songs', statsEmpty: 'Your listening stats will appear after you play some music.',
     plays: '{n} plays', play1: '1 play', hm: '{h} h {m} min', mOnly: '{m} min',
     linkCopied: 'Link copied. Anyone who opens it can play this song.', copyFail: "Couldn't copy the link.", sharedReady: 'Shared song ready. Press play.', badLink: "That song link didn't work.",
-    cantEmbed: "This video can't play outside YouTube. Skipping…", ytLoad: "Couldn't load the YouTube player.", wontPlay: "This one won't play right now.",
+    mcLoad: "Couldn't load the Mixcloud player.", cantEmbed: "This video can't play outside YouTube. Skipping…", ytLoad: "Couldn't load the YouTube player.", wontPlay: "This one won't play right now.",
     stationOff: 'This station is offline. Try another.', trackFail: "This track couldn't load. Skipping…",
     syncHead: 'Sync across devices', syncIntro: 'Keep your likes, playlists and history the same on every device.',
     syncStart: 'Turn on sync', syncHave: 'I have a code', enterCode: 'Enter sync code', connect: 'Connect',
@@ -405,7 +408,7 @@ const T = {
     songsN: '{n} गाने', song1: '1 गाना', listEmpty: 'यह प्लेलिस्ट खाली है। किसी भी गाने पर ⋯ से इसमें जोड़ें।',
     playAll: 'सब चलाएँ', shuffle: 'शफ़ल', rename: 'नाम बदलें', del: 'हटाएँ', delSure: 'हटाने के लिए फिर से दबाएँ', deleted: '“{name}” हटाई गई',
     playNext: 'इसके बाद चलाएँ', addQueue: 'कतार में जोड़ें', addList: 'प्लेलिस्ट में जोड़ें…', newPlaylist: 'नई प्लेलिस्ट', removeList: 'इस प्लेलिस्ट से हटाएँ',
-    like: 'पसंद करें', unlike: 'पसंद हटाएँ', share: 'शेयर करें', openYT: 'YouTube पर खोलें', openAud: 'Audius पर खोलें', openSite: 'स्टेशन की वेबसाइट', openJam: 'Jamendo पर खोलें', openIA: 'Internet Archive पर खोलें', more: 'और विकल्प',
+    like: 'पसंद करें', unlike: 'पसंद हटाएँ', share: 'शेयर करें', openYT: 'YouTube पर खोलें', openAud: 'Audius पर खोलें', openSite: 'स्टेशन की वेबसाइट', openJam: 'Jamendo पर खोलें', openIA: 'Internet Archive पर खोलें', openOV: 'मूल पेज खोलें', openMC: 'Mixcloud पर खोलें', openDZ: 'Deezer पर पूरा गाना', preview30: '30 सेकंड झलक', mix: 'मिक्स', djMixes: 'DJ मिक्स', more: 'और विकल्प',
     listName: 'प्लेलिस्ट का नाम', create: 'बनाएँ', save: 'सेव करें', renameList: 'प्लेलिस्ट का नाम बदलें',
     added: '“{name}” में जोड़ा गया', already: 'पहले से “{name}” में है', removed: '“{name}” से हटाया गया', playingNext: 'इसके बाद बजेगा', addedQueue: 'कतार में जोड़ा गया',
     nothingPlaying: 'कुछ नहीं चल रहा', pick: 'चलाने के लिए कुछ चुनें', live: 'लाइव', play: 'चलाएँ', pause: 'रोकें', prev: 'पिछला', next: 'अगला',
@@ -422,7 +425,7 @@ const T = {
     thisMonth: 'इस महीने', listened: 'सुना', topArtists: 'टॉप कलाकार', topSongs: 'टॉप गाने', statsEmpty: 'कुछ संगीत सुनने के बाद आपके आँकड़े यहाँ दिखेंगे।',
     plays: '{n} बार', play1: '1 बार', hm: '{h} घं {m} मि', mOnly: '{m} मिनट',
     linkCopied: 'लिंक कॉपी हो गया। इसे खोलने वाला कोई भी यह गाना चला सकता है।', copyFail: 'लिंक कॉपी नहीं हो पाया।', sharedReady: 'शेयर किया गया गाना तैयार है। चलाएँ दबाएँ।', badLink: 'यह गाने का लिंक काम नहीं किया।',
-    cantEmbed: 'यह वीडियो YouTube के बाहर नहीं चल सकता। अगला चला रहे हैं…', ytLoad: 'YouTube प्लेयर लोड नहीं हो पाया।', wontPlay: 'यह अभी नहीं चल पा रहा।',
+    mcLoad: 'Mixcloud प्लेयर लोड नहीं हो पाया।', cantEmbed: 'यह वीडियो YouTube के बाहर नहीं चल सकता। अगला चला रहे हैं…', ytLoad: 'YouTube प्लेयर लोड नहीं हो पाया।', wontPlay: 'यह अभी नहीं चल पा रहा।',
     stationOff: 'यह स्टेशन अभी बंद है। कोई और चुनें।', trackFail: 'यह गाना लोड नहीं हुआ। अगला चला रहे हैं…',
     syncHead: 'सभी डिवाइस पर सिंक', syncIntro: 'अपनी पसंद, प्लेलिस्ट और इतिहास हर डिवाइस पर एक जैसा रखें।',
     syncStart: 'सिंक चालू करें', syncHave: 'मेरे पास कोड है', enterCode: 'सिंक कोड डालें', connect: 'जोड़ें',
@@ -550,6 +553,8 @@ function shown(it) {
     if (title.length < 2) title = String(it.title || '');
     title = calmCaps(title, 3); artist = calmCaps(artist, 2);
   }
+  if (it.kind === 'dz') artist = [t('preview30'), artist].filter(Boolean).join(' · ');
+  if (it.kind === 'mc') artist = [t('mix'), artist].filter(Boolean).join(' · ');
   const out = { title, artist };
   if (shownCache.size > 2000) shownCache.clear();
   shownCache.set(key, out); return out;
@@ -641,6 +646,27 @@ async function viaServer(path) {
 }
 const jamSongs = params => viaServer('/jamendo?' + new URLSearchParams(params)).then(a => cleanList(a.map(x => ({
   kind: 'jam', jid: String(x.id), title: x.title, artist: x.artist, art: x.image, duration: x.duration, src: x.audio, link: x.link }))));
+// Openverse: Creative Commons music from Jamendo and Wikimedia Commons, full tracks, plain audio. Called straight from the browser.
+const ovSongs = async q => {
+  const u = new URL('https://api.openverse.org/v1/audio/');
+  Object.entries({ q: q.slice(0, 80), category: 'music', source: 'jamendo,wikimedia_audio', mature: 'false', page_size: '20' }).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u); if (!r.ok) throw err('openverse');
+  const j = await r.json();
+  return cleanList((j.results || []).filter(x => x.duration >= 30000 && x.duration <= 900000).map(x => ({
+    kind: 'ov', uid: x.id, title: x.title, artist: x.creator, art: x.thumbnail, duration: Math.round(x.duration / 1000), src: x.url, link: x.foreign_landing_url })));
+};
+// Mixcloud: DJ mixes and radio shows, played in Mixcloud's own player.
+const mcShows = async (q, limit = 6) => {
+  const u = new URL('https://api.mixcloud.com/search/');
+  Object.entries({ q: q.slice(0, 80), type: 'cloudcast', limit: String(limit) }).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u); if (!r.ok) throw err('mixcloud');
+  const j = await r.json();
+  return cleanList((j.data || []).map(x => ({
+    kind: 'mc', key: x.key, title: x.name, artist: x.user?.name, art: x.pictures?.['640wx640h'] || x.pictures?.extra_large || x.pictures?.large, duration: x.audio_length, link: x.url })));
+};
+// Deezer: 30-second previews only, through the server (Deezer doesn't answer browsers directly).
+const dzSongs = q => viaServer('/deezer?q=' + encodeURIComponent(q)).then(a => cleanList(a.slice(0, 6).map(x => ({
+  kind: 'dz', did: String(x.id), title: x.title, artist: x.artist, art: x.image, duration: 30, src: x.audio, link: x.link }))));
 const iaSongs = q => viaServer('/ia?q=' + encodeURIComponent(q)).then(a => cleanList(a.map(x => ({
   kind: 'ia', title: tidyTitle(x.title), artist: x.artist, art: x.image, duration: x.duration, src: x.audio, link: x.link }))));
 
@@ -685,9 +711,11 @@ async function gather(yt, others, rad) {
 // Slow sources don't hold up the list: anything not back within 4 seconds is skipped this time (the server still caches it for next time).
 const soon = (p, ms = 4000) => Promise.race([p, new Promise(r => setTimeout(() => r([]), ms))]);
 const musicChart = region => gather(ytChart(region), [audSongs('/tracks/trending', { limit: '20' }), soon(jamSongs({ popular: 1 }))]);
-const musicFind = (q, genre, withRadio) => gather(
+// A typed search also asks Mixcloud (mixes) and Deezer (previews); browsing and Keep playing stick to full songs.
+const musicFind = (q, genre, withRadio, typed) => gather(
   ytSearch(q),
-  [genre ? audSongs('/tracks/trending', { genre, limit: '20' }) : audSongs('/tracks/search', { query: q, limit: '20' }), soon(jamSongs({ search: q })), soon(iaSongs(q))],
+  [genre ? audSongs('/tracks/trending', { genre, limit: '20' }) : audSongs('/tracks/search', { query: q, limit: '20' }), soon(jamSongs({ search: q })), soon(iaSongs(q)), soon(ovSongs(q)),
+   ...(typed ? [soon(mcShows(q)), soon(dzSongs(q))] : [])],
   withRadio ? radio({ name: q, limit: '6' }).then(x => x.filter(playable).slice(0, 5).map(station)) : null);
 function errText(e, where = tab) {
   if (where === 'music') return t(({
@@ -722,6 +750,12 @@ function clean(x) {
     return { ...base, kind: 'jam', id: 'j:' + jid, jid, src: long(x.src), link: /^https:\/\/(www\.)?jamendo\.com\//.test(s(x.link)) ? s(x.link) : '' };
   if (x.kind === 'ia' && /^https:\/\/archive\.org\/download\/[^?#]+$/.test(long(x.src)))
     return { ...base, kind: 'ia', id: 'i:' + long(x.src).slice(29), src: long(x.src), link: /^https:\/\/archive\.org\/details\//.test(s(x.link)) ? s(x.link) : '' };
+  if (x.kind === 'ov' && /^[\w-]{8,64}$/.test(s(x.uid)) && /^https:\/\/(prod-1\.storage\.jamendo\.com|mp3d\.jamendo\.com|upload\.wikimedia\.org)\//.test(long(x.src)))
+    return { ...base, kind: 'ov', id: 'o:' + s(x.uid), uid: s(x.uid), src: long(x.src), link: safeUrl(s(x.link)) };
+  if (x.kind === 'mc' && /^\/[^/?#\s]{1,120}\/[^/?#\s]{1,200}\/$/.test(s(x.key)))
+    return { ...base, kind: 'mc', id: 'm:' + s(x.key), key: s(x.key), link: /^https:\/\/(www\.)?mixcloud\.com\//.test(s(x.link)) ? s(x.link) : '' };
+  if (x.kind === 'dz' && /^\d{1,15}$/.test(s(x.did)) && /^https:\/\/cdn[a-z]?-preview(-[\w]+)?\.dzcdn\.net\//.test(long(x.src)))
+    return { ...base, kind: 'dz', id: 'd:' + s(x.did), did: s(x.did), src: long(x.src), duration: 30, link: /^https:\/\/(www\.)?deezer\.com\//.test(s(x.link)) ? s(x.link) : '' };
   if (x.kind === 'radio' && safeUrl(s(x.src))) {
     const uuid = /^[\w-]{1,60}$/.test(x.uuid || '') ? x.uuid : '';
     return { ...base, kind: 'radio', id: 'r:' + (uuid || s(x.src)), uuid, src: s(x.src), link: safeUrl(s(x.link)), duration: 0 };
@@ -876,6 +910,7 @@ function showHome() {
   defs.push([t('bollywood'), () => musicFind('bollywood songs', '', false)]);
   defs.push([t('newOnAudius'), () => audSongs('/tracks/trending', { limit: '20' })]);
   defs.push([t('lofi'), () => musicFind('hindi lofi', 'Lo-Fi', false)]);
+  defs.push([t('djMixes'), () => mcShows('bollywood mix', 12)]);
   home = defs.map(([title]) => ({ title, items: null }));
   renderHome();
   defs.forEach(([, fn], i) => Promise.resolve().then(fn).then(items => (items || []).slice(0, 16), () => []).then(items => {
@@ -1038,7 +1073,7 @@ function songMenu(anchor, it, opts = {}) {
     const p = opts.playlist && findList(opts.playlist);
     if (p) menuItem(m, t('removeList'), () => { closeMenu(); removeFromPlaylist(p, it); });
     menuItem(m, t('share'), () => { closeMenu(); shareItem(it); });
-    if (safeUrl(it.link)) menuItem(m, t({ yt: 'openYT', song: 'openAud', radio: 'openSite', jam: 'openJam', ia: 'openIA' }[it.kind]), () => { closeMenu(); window.open(it.link, '_blank', 'noopener'); });
+    if (safeUrl(it.link)) menuItem(m, t({ yt: 'openYT', song: 'openAud', radio: 'openSite', jam: 'openJam', ia: 'openIA', ov: 'openOV', mc: 'openMC', dz: 'openDZ' }[it.kind]), () => { closeMenu(); window.open(it.link, '_blank', 'noopener'); });
   });
 }
 function askName(anchor, heading, value, done) {
@@ -1313,10 +1348,46 @@ function ytError() {
   msg(t('cantEmbed'));
   if (queue.length > 1) setTimeout(() => next(true), 1500);
 }
+let mcW = null, mcPos = 0, mcDur = 0, mcOn = false, mcApi = null;
+function loadMC() {
+  if (mcApi) return mcApi;
+  mcApi = new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = 'https://widget.mixcloud.com/media/js/widgetApi.js';
+    s.onload = () => window.Mixcloud ? resolve(window.Mixcloud) : reject(err('mcload'));
+    s.onerror = () => { mcApi = null; reject(err('mcload')); };
+    document.head.append(s);
+  });
+  return mcApi;
+}
+function stopMC() { mcW = null; mcOn = false; mcPos = mcDur = 0; $('mcwrap').replaceChildren(); $('mcwrap').classList.remove('on'); }
+async function startMC(it, at) {
+  const f = document.createElement('iframe');
+  f.allow = 'autoplay'; f.title = 'Mixcloud player';
+  f.src = 'https://player-widget.mixcloud.com/widget/iframe/?' + new URLSearchParams({ feed: it.key, mini: '1', hide_artwork: '1', autoplay: '1',
+    light: matchMedia('(prefers-color-scheme: dark)').matches ? '0' : '1' });
+  $('mcwrap').replaceChildren(f); $('mcwrap').classList.add('on');
+  let M; try { M = await loadMC(); } catch { msg(t('mcLoad')); return; }
+  if (queue[idx]?.id !== it.id) return;
+  const w = M.PlayerWidget(f); await w.ready;
+  if (queue[idx]?.id !== it.id) return;
+  mcW = w;
+  w.events.progress.on((p, d) => { if (mcW !== w) return; mcPos = p; mcDur = d; });
+  w.events.play.on(() => { if (mcW === w) { mcOn = true; setPlaying(true); } });
+  w.events.pause.on(() => { if (mcW === w) { mcOn = false; setPlaying(false); } });
+  w.events.ended.on(() => { if (mcW === w) { mcOn = false; ended(); } });
+  w.events.error?.on?.(() => { if (mcW === w) { msg(t('trackFail')); if (queue.length > 1) setTimeout(() => next(true), 1500); } });
+  if (at) w.seek(at);
+  w.play();
+}
 const P = {
   async start(it, at = 0) {
     msg('');
-    if (it.kind === 'yt') {
+    if (it.kind !== 'mc') stopMC();
+    if (it.kind === 'mc') {
+      audio.pause(); audio.removeAttribute('src'); if (ytPlayer?.stopVideo) ytPlayer.stopVideo();
+      engine = 'mc'; $('ytwrap').classList.remove('on');
+      startMC(it, at);
+    } else if (it.kind === 'yt') {
       audio.pause(); audio.removeAttribute('src');
       engine = 'yt'; $('ytwrap').classList.add('on');
       let p; try { p = await loadYT(); } catch { msg(t('ytLoad')); return; }
@@ -1331,12 +1402,12 @@ const P = {
       if (it.kind === 'radio' && it.uuid) fetch(`${RB[0]}/json/url/${encodeURIComponent(it.uuid)}`).catch(() => {});
     }
   },
-  resume() { engine === 'yt' ? ytPlayer?.playVideo?.() : audio.play().catch(() => {}); },
-  pause()  { engine === 'yt' ? ytPlayer?.pauseVideo?.() : audio.pause(); },
-  paused() { return engine === 'yt' ? ytPlayer?.getPlayerState?.() !== 1 : audio.paused; },
-  time()   { return engine === 'yt' ? ytPlayer?.getCurrentTime?.() || 0 : audio.currentTime; },
-  dur()    { return engine === 'yt' ? ytPlayer?.getDuration?.() || queue[idx]?.duration || 0 : audio.duration; },
-  seek(s)  { engine === 'yt' ? ytPlayer?.seekTo?.(s, true) : (audio.currentTime = s); }
+  resume() { engine === 'mc' ? mcW?.play() : engine === 'yt' ? ytPlayer?.playVideo?.() : audio.play().catch(() => {}); },
+  pause()  { engine === 'mc' ? mcW?.pause() : engine === 'yt' ? ytPlayer?.pauseVideo?.() : audio.pause(); },
+  paused() { return engine === 'mc' ? !mcOn : engine === 'yt' ? ytPlayer?.getPlayerState?.() !== 1 : audio.paused; },
+  time()   { return engine === 'mc' ? mcPos : engine === 'yt' ? ytPlayer?.getCurrentTime?.() || 0 : audio.currentTime; },
+  dur()    { return engine === 'mc' ? mcDur || queue[idx]?.duration || 0 : engine === 'yt' ? ytPlayer?.getDuration?.() || queue[idx]?.duration || 0 : audio.duration; },
+  seek(s)  { engine === 'mc' ? mcW?.seek(s) : engine === 'yt' ? ytPlayer?.seekTo?.(s, true) : (audio.currentTime = s); }
 };
 
 /* ================= Player controls ================= */
@@ -1377,7 +1448,7 @@ function ended() {
 }
 // YouTube's player only plays while it can be seen, so with the screen off or another app in front
 // the app moves on to the next song that is plain audio (Audius, Jamendo, Internet Archive, radio).
-const playsHidden = it => it && it.kind !== 'yt';
+const playsHidden = it => it && it.kind !== 'yt' && it.kind !== 'mc';
 async function next(auto) {
   if (!queue.length) return;
   const away = document.visibilityState === 'hidden';
@@ -1512,7 +1583,7 @@ $('search').onsubmit = e => {
   [...$('chips').children].forEach(x => x.classList.remove('on')); chipOn = -1;
   const label = t('resultsFor', { q });
   searched = true; markDock();
-  if (tab === 'music') show(() => musicFind(q, '', true), label);
+  if (tab === 'music') show(() => musicFind(q, '', true, true), label);
   else show(async () => (await radio({ name: q })).filter(playable).map(station), label);
   $('q').blur();
 };
